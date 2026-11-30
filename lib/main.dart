@@ -1,9 +1,10 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'login_screen.dart';
+import 'web_portada.dart'; // <-- Importamos la portada web
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,19 +20,14 @@ class StyloChronosApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Stylo Chronos Admin',
+      title: 'Stylo Chronos',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         primaryColor: const Color(0xFF111111),
         scaffoldBackgroundColor: const Color(0xFFF7F5F0),
-        textTheme: TextTheme(
-          titleLarge: GoogleFonts.cormorantGaramond(fontSize: 28, fontWeight: FontWeight.bold, color: const Color(0xFF171717)),
-          bodyMedium: GoogleFonts.montserrat(fontSize: 14, color: const Color(0xFF77736D)),
-        ),
       ),
-      // Por ahora abrimos el Login en Web y Android para probar.
-      // En la siguiente fase, la Web mostrará el catálogo público.
-      home: const LoginScreen(),
+      // LA MAGIA: Si es Web va a la portada, si es App va al Login
+      home: kIsWeb ? const WebPortada() : const LoginScreen(),
     );
   }
 }

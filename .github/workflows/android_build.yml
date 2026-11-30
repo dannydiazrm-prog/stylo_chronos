@@ -1,0 +1,32 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build_apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+          
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          
+      - run: flutter pub get
+      
+      # Compila el APK de Android en modo release
+      - run: flutter build apk --release
+      
+      # Lo guarda para que lo puedas descargar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StyloChronos-APK
+          path: build/app/outputs/flutter-apk/app-release.apk

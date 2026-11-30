@@ -10,52 +10,53 @@ class WebPortada extends StatelessWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // HEADER
+            // HEADER MEJORADO
             Container(
               color: const Color(0xFF111111),
-              padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 20),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  const Icon(Icons.menu, color: Colors.white, size: 30),
+                  // Menú a la izquierda
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Icon(Icons.menu, color: Colors.white, size: 30),
+                  ),
+                  // Logo más grande y centrado
                   Image.network(
                     'https://raw.githubusercontent.com/dannydiazrm-prog/stylo_chronos/main/assets/logo.png',
-                    height: 50,
+                    height: 80, // Más grande
+                    fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) => const Text('LOGO', style: TextStyle(color: Colors.white)),
                   ),
-                  const SizedBox(width: 30), // Espaciador para centrar el logo
                 ],
               ),
             ),
             // LÍNEA DORADA
             Container(height: 2, color: const Color(0xFFC6A66A)),
 
-            // BANNER (Tu imagen de portada)
-            Container(
-              width: double.infinity,
-              height: 500, // Altura fija para el banner
-              decoration: const BoxDecoration(
-                image: DecorationImage(
-                  // Aquí va tu imagen de portada
-                  image: NetworkImage('https://raw.githubusercontent.com/dannydiazrm-prog/stylo_chronos/main/assets/banner.jpg'),
-                  fit: BoxFit.cover,
-                ),
+            // BANNER RESPONSIVE (No se corta)
+            AspectRatio(
+              aspectRatio: 16 / 9, // Mantiene la proporción de la imagen
+              child: Image.network(
+                'https://raw.githubusercontent.com/dannydiazrm-prog/stylo_chronos/main/assets/banner.jpg',
+                fit: BoxFit.cover,
               ),
             ),
 
             // CATÁLOGO DE PRUEBA
             Padding(
-              padding: const EdgeInsets.all(40),
+              padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
                   const Text(
                     'Nuestros productos',
-                    style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Color(0xFF171717)),
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Color(0xFF171717)),
                   ),
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 20),
                   Wrap(
-                    spacing: 20,
-                    runSpacing: 20,
+                    spacing: 15,
+                    runSpacing: 15,
                     alignment: WrapAlignment.center,
                     children: [
                       _buildTarjeta('Reloj Clásico', 'Estilo y precisión.', 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500'),
@@ -75,7 +76,7 @@ class WebPortada extends StatelessWidget {
 
   Widget _buildTarjeta(String nombre, String desc, String imgUrl) {
     return Container(
-      width: 350,
+      width: 340,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
@@ -85,24 +86,26 @@ class WebPortada extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: const BorderRadius.horizontal(left: Radius.circular(10)),
-            child: Image.network(imgUrl, width: 120, height: 120, fit: BoxFit.cover),
+            child: Image.network(imgUrl, width: 110, height: 110, fit: BoxFit.cover),
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.all(15),
+              padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(nombre, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  Text(desc, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                  const SizedBox(height: 10),
+                  Text(nombre, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text(desc, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                  const SizedBox(height: 8),
                   OutlinedButton(
                     onPressed: () {},
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFFC6A66A),
                       side: const BorderSide(color: Color(0xFFC6A66A)),
+                      minimumSize: const Size(0, 30),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
                     ),
-                    child: const Text('Ver →'),
+                    child: const Text('Ver →', style: TextStyle(fontSize: 12)),
                   )
                 ],
               ),

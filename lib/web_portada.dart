@@ -10,49 +10,46 @@ class WebPortada extends StatelessWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // HEADER MEJORADO
+            // HEADER
             Container(
               color: const Color(0xFF111111),
-              padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
+              padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 20),
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  // Menú a la izquierda
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: Icon(Icons.menu, color: Colors.white, size: 30),
                   ),
-                  // Logo más grande y centrado
                   Image.network(
                     'https://raw.githubusercontent.com/dannydiazrm-prog/stylo_chronos/main/assets/logo.png',
-                    height: 80, // Más grande
+                    height: 70, // Tamaño ideal
                     fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) => const Text('LOGO', style: TextStyle(color: Colors.white)),
                   ),
                 ],
               ),
             ),
-            // LÍNEA DORADA
             Container(height: 2, color: const Color(0xFFC6A66A)),
 
-            // BANNER RESPONSIVE (No se corta)
-            AspectRatio(
-              aspectRatio: 16 / 9, // Mantiene la proporción de la imagen
+            // BANNER RESPONSIVE (Usamos ConstrainedBox para que no se desborde)
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.6, // Máximo 60% del alto de la pantalla
+              ),
               child: Image.network(
                 'https://raw.githubusercontent.com/dannydiazrm-prog/stylo_chronos/main/assets/banner.jpg',
-                fit: BoxFit.cover,
+                width: double.infinity,
+                fit: BoxFit.contain, // 'contain' muestra TODA la imagen sin recortar
               ),
             ),
 
-            // CATÁLOGO DE PRUEBA
+            // CATÁLOGO
             Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  const Text(
-                    'Nuestros productos',
-                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Color(0xFF171717)),
-                  ),
+                  const Text('Nuestros productos', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 20),
                   Wrap(
                     spacing: 15,
@@ -61,8 +58,6 @@ class WebPortada extends StatelessWidget {
                     children: [
                       _buildTarjeta('Reloj Clásico', 'Estilo y precisión.', 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500'),
                       _buildTarjeta('Lentes Premium', 'Visión con estilo.', 'https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=500'),
-                      _buildTarjeta('Billetera Elegante', 'Diseño y calidad.', 'https://images.unsplash.com/photo-1627123424574-724758594e93?w=500'),
-                      _buildTarjeta('Perfume Exclusivo', 'Distinción en cada aroma.', 'https://images.unsplash.com/photo-1541643600914-78b084683601?w=500'),
                     ],
                   ),
                 ],
@@ -103,7 +98,6 @@ class WebPortada extends StatelessWidget {
                       foregroundColor: const Color(0xFFC6A66A),
                       side: const BorderSide(color: Color(0xFFC6A66A)),
                       minimumSize: const Size(0, 30),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
                     ),
                     child: const Text('Ver →', style: TextStyle(fontSize: 12)),
                   )

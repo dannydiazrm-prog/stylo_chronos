@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart'; // <-- LA LÍNEA QUE FALTABA
+
 String formatGs(dynamic precio) {
   if (precio == null) return 'Gs. 0';
   double valor = (precio is String) ? double.tryParse(precio) ?? 0 : precio.toDouble();

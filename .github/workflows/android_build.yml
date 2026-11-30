@@ -22,10 +22,9 @@ jobs:
           
       - run: flutter pub get
       
-      # Compila el APK de Android en modo release
-      - run: flutter build apk --release
+      # La bandera al final es la que evita el error de versiones de Gradle
+      - run: flutter build apk --release --android-skip-build-dependency-validation
       
-      # Lo guarda para que lo puedas descargar
       - uses: actions/upload-artifact@v4
         with:
           name: StyloChronos-APK

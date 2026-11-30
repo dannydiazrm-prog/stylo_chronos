@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- PERMISO DE INTERNET AGREGADO AQUÍ -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    
     <application
         android:label="stylo_chronos"
         android:name="${applicationName}"

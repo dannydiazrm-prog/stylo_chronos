@@ -14,112 +14,70 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
 
   void _mostrarDialogo({String? id, String? nombreActual}) {
     final controller = TextEditingController(text: nombreActual);
+    String errorMsj = '';
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          id == null ? 'Nueva Categoría' : 'Editar Categoría',
-          style: GoogleFonts.cormorantGaramond(fontSize: 24, fontWeight: FontWeight.bold),
-        ),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(labelText: 'Nombre de la categoría'),
-        ),
-        actionsPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Cancelar', style: GoogleFonts.montserrat(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final nombre = controller.text.trim();
-              if (nombre.isEmpty) return;
-              
-              if (id == null) {
-                final count = await _categoriasRef.count().get();
-                await _categoriasRef.add({
-                  'nombre': nombre,
-                  'orden': count.count ?? 0,
-                });
-              } else {
-                await _categoriasRef.doc(id).update({'nombre': nombre});
-              }
-              if (mounted) Navigator.pop(context);
-            },
-            child: const Text('Guardar'),
-          ),
-        ],
-      ),
-    );
-  }
+      builder: (context) {
+        return StatefulBuilder( // Usamos StatefulBuilder para actualizar el error dentro del diálogo
+          builder: (context, setStateDialog) {
+            return AlertDialog(
+              title: Text(id == null ? 'Nueva Categoría' : 'Editar Categoría', style: GoogleFonts.cormorantGaramond(fontSize: 26, fontWeight: FontWeight.bold)),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: controller,
+                    decoration: const InputDecoration(labelText: 'Nombre de la categoría', hintText: 'Ej: Relojes'),
+                  ),
+                  if (errorMsj.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(errorMsj, style: GoogleFonts.montserrat(color: Colors.red, fontSize: 12)),
+                    ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context), 
+                  child: Text('Cancelar', style: GoogleFonts.montserrat(color: Colors.grey))
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    final nombre = controller.text.trim();
+                    
+                    // SI ESTÁ VACÍO, MOSTRAMOS UN ERROR (Ya no se queda en silencio)
+                    if (nombre.isEmpty) {
+                      setStateDialog(() => errorMsj = 'Debes escribir un nombre');
+                      return;
+                    }
 
-  Future<void> _borrarCategoria(String id) async {
-    final productos = await FirebaseFirestore.instance
-        .collection('productos')
-        .where('categoria_id', isEqualTo: id)
-        .limit(1)
-        .get();
-
-    if (productos.docs.isNotEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('No se puede borrar: hay productos aquí.', style: GoogleFonts.montserrat()),
-            backgroundColor: const Color(0xFF111111),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
+                    try {
+                      if (id == null) {
+                        final count = await _categoriasRef.count().get();
+                        await _categoriasRef.add({'nombre': nombre, 'orden': count.count ?? 0});
+                      } else {
+                        await _categoriasRef.doc(id).update({'nombre': nombre});
+                      }
+                      if (context.mounted) Navigator.pop(context);
+                    } catch (e) {
+                      setStateDialog(() => errorMsj = 'Error al guardar: $e');
+                    }
+                  },
+                  child: const Text('Guardar'),
+                ),
+              ],
+            );
+          }
         );
-      }
-      return;
-    }
-
-    // Confirmación antes de borrar
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('¿Eliminar categoría?', style: GoogleFonts.cormorantGaramond(fontSize: 24, fontWeight: FontWeight.bold)),
-        content: Text('Esta acción no se puede deshacer.', style: GoogleFonts.montserrat()),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-            onPressed: () async {
-              await _categoriasRef.doc(id).delete();
-              if (mounted) Navigator.pop(context);
-            },
-            child: const Text('Eliminar'),
-          ),
-        ],
-      ),
+      },
     );
-  }
-
-  Future<void> _mover(int index, List<QueryDocumentSnapshot> docs, bool subir) async {
-    if (subir && index == 0) return;
-    if (!subir && index == docs.length - 1) return;
-
-    final actual = docs[index];
-    final otro = subir ? docs[index - 1] : docs[index + 1];
-
-    final actualOrden = actual['orden'] ?? 0;
-    final otroOrden = otro['orden'] ?? 0;
-
-    await _categoriasRef.doc(actual.id).update({'orden': otroOrden});
-    await _categoriasRef.doc(otro.id).update({'orden': actualOrden});
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF111111),
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFFC6A66A)),
-        title: Text('Categorías', style: GoogleFonts.montserrat(color: Colors.white, letterSpacing: 1)),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('Categorías')),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: const Color(0xFFC6A66A),
         onPressed: () => _mostrarDialogo(),
@@ -127,72 +85,63 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
         label: Text('Nueva', style: GoogleFonts.montserrat(color: Colors.white, fontWeight: FontWeight.bold)),
       ),
       body: StreamBuilder<QuerySnapshot>(
-        stream: _categoriasRef.orderBy('orden').snapshots(),
+        // Quitamos el orderBy para evitar que la pantalla se quede cargando si hay un error en Firestore
+        stream: _categoriasRef.snapshots(),
         builder: (context, snapshot) {
-          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator(color: Color(0xFFC6A66A)));
-          final docs = snapshot.data!.docs;
           
-          if (docs.isEmpty) {
+          // 1. Manejo del círculo de carga
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator(color: Color(0xFFC6A66A)));
+          }
+          
+          // 2. Si Firebase nos bloquea (Reglas de seguridad)
+          if (snapshot.hasError) {
             return Center(
-              child: Text('No hay categorías aún', style: GoogleFonts.montserrat(color: const Color(0xFF77736D))),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text('Error de conexión: ${snapshot.error}\n\nRevisa las reglas de Firestore', 
+                  textAlign: TextAlign.center, style: GoogleFonts.montserrat(color: Colors.red)),
+              ),
             );
           }
+
+          // 3. Si no hay datos
+          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+            return Center(child: Text('No hay categorías aún.\nToca el botón "+ Nueva"', textAlign: TextAlign.center, style: GoogleFonts.montserrat()));
+          }
+
+          // 4. Mostrar lista (lo ordenamos manualmente aquí para evitar errores)
+          final docs = snapshot.data!.docs.toList();
+          docs.sort((a, b) => (a['orden'] ?? 0).compareTo(b['orden'] ?? 0));
 
           return ListView.builder(
             padding: const EdgeInsets.only(top: 15, left: 15, right: 15, bottom: 80),
             itemCount: docs.length,
             itemBuilder: (context, index) {
               final cat = docs[index];
-              return Card(
+              return Container(
                 margin: const EdgeInsets.only(bottom: 12),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-                  child: Row(
-                    children: [
-                      // Botones de Ordenar (Flechitas estilizadas)
-                      Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF7F5F0),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Column(
-                          children: [
-                            InkWell(
-                              onTap: () => _mover(index, docs, true),
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                child: Icon(Icons.keyboard_arrow_up, size: 24, color: Color(0xFFC6A66A)),
-                              ),
-                            ),
-                            Container(height: 1, width: 20, color: Colors.black12),
-                            InkWell(
-                              onTap: () => _mover(index, docs, false),
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                child: Icon(Icons.keyboard_arrow_down, size: 24, color: Color(0xFFC6A66A)),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 15),
-                      // Nombre de la categoría
-                      Expanded(
-                        child: Text(
-                          cat['nombre'], 
-                          style: GoogleFonts.cormorantGaramond(fontSize: 22, fontWeight: FontWeight.bold, color: const Color(0xFF171717)),
-                        ),
-                      ),
-                      // Acciones
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined, color: Color(0xFF77736D), size: 22),
-                        onPressed: () => _mostrarDialogo(id: cat.id, nombreActual: cat['nombre']),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 22),
-                        onPressed: () => _borrarCategoria(cat.id),
-                      ),
-                    ],
+                decoration: BoxDecoration(
+                  color: Colors.white, 
+                  borderRadius: BorderRadius.circular(12),
+                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 5)]
+                ),
+                child: ListTile(
+                  onTap: () => _mostrarDialogo(id: cat.id, nombreActual: cat['nombre']),
+                  title: Text(cat['nombre'], style: GoogleFonts.cormorantGaramond(fontSize: 22, fontWeight: FontWeight.bold)),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                    onPressed: () async {
+                      // Verificamos si hay productos antes de borrar
+                      final prod = await FirebaseFirestore.instance.collection('productos').where('categoria_id', isEqualTo: cat.id).limit(1).get();
+                      if (prod.docs.isNotEmpty) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No se puede borrar: tiene productos'), backgroundColor: Colors.redAccent));
+                        }
+                        return;
+                      }
+                      await _categoriasRef.doc(cat.id).delete();
+                    },
                   ),
                 ),
               );

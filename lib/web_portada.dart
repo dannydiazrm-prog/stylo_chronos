@@ -17,7 +17,7 @@ class WebPortada extends StatelessWidget {
           children: [
             // HEADER (Mantenemos el que ya tenías)
             Container(
-              color: const Color(0xFF111111),
+              color: const Color(0xFF010101),
               padding: const EdgeInsets.symmetric(vertical: 15),
               child: Center(child: Image.asset('assets/logo.png', height: 70)),
             ),
@@ -68,7 +68,7 @@ class WebPortada extends StatelessWidget {
             const SizedBox(height: 60),
             // FOOTER (Mantenemos el que ya tenías)
             Container(
-              color: const Color(0xFF111111),
+              color: const Color(0xFF010101),
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 40),
               child: Column(

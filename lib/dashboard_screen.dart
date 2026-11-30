@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'categorias_screen.dart';
+import 'productos_screen.dart'; // <-- NUEVO IMPORT
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -21,18 +23,30 @@ class DashboardScreen extends StatelessWidget {
           )
         ],
       ),
+      backgroundColor: const Color(0xFFF7F5F0),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
             _buildBotonMenu(
-              titulo: 'Nueva Categoría', subtitulo: 'Agregar o editar categorías',
-              icono: Icons.category, onTap: () { /* Próximamente */ },
+              context,
+              titulo: 'Categorías', 
+              subtitulo: 'Agregar, editar u ordenar categorías',
+              icono: Icons.category, 
+              onTap: () {
+                Navigator.push(context, MaterialPageRoute(builder: (context) => const CategoriasScreen()));
+              },
             ),
             const SizedBox(height: 20),
             _buildBotonMenu(
-              titulo: 'Productos', subtitulo: 'Ver, editar o borrar productos',
-              icono: Icons.watch, onTap: () { /* Próximamente */ },
+              context,
+              titulo: 'Productos', 
+              subtitulo: 'Ver, editar o borrar productos',
+              icono: Icons.watch, 
+              onTap: () { 
+                // ABRIMOS LA PANTALLA DE PRODUCTOS
+                Navigator.push(context, MaterialPageRoute(builder: (context) => const ProductosScreen()));
+              },
             ),
           ],
         ),
@@ -40,7 +54,7 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildBotonMenu({required String titulo, required String subtitulo, required IconData icono, required VoidCallback onTap}) {
+  Widget _buildBotonMenu(BuildContext context, {required String titulo, required String subtitulo, required IconData icono, required VoidCallback onTap}) {
     return InkWell(
       onTap: onTap,
       child: Container(

@@ -22,17 +22,19 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^2.0.0
-  flutter_launcher_icons: ^0.13.1 # <-- AGREGADO PARA EL ICONO
+  flutter_launcher_icons: ^0.13.1
 
 flutter:
   uses-material-design: true
   assets:
     - assets/logo.png
     - assets/banner.jpg
-    - assets/logo2.png # <-- AGREGADO EL NUEVO LOGO
+    - assets/logo2.png
 
-# CONFIGURACIÓN DEL ICONO DE LA APP
+# CONFIGURACIÓN PARA QUE EL ICONO NO SE ESTIRE EN EL CELULAR
 flutter_launcher_icons:
   android: "ic_launcher"
   image_path: "assets/logo2.png"
   min_sdk_android: 21
+  adaptive_icon_background: "#010101"  # Fondo negro puro
+  adaptive_icon_foreground: "assets/logo2.png" # Logo centrado

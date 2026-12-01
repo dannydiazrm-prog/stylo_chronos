@@ -28,13 +28,14 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logo.png
-    - assets/banner.jpg
     - assets/logo2.png
+    - assets/logo_cuadrado.png # <-- NUEVO LOGO AGREGADO
+    - assets/banner.jpg
 
-# CONFIGURACIÓN PARA QUE EL ICONO NO SE ESTIRE EN EL CELULAR
+# CONFIGURACIÓN DEL ICONO DE LA APP
 flutter_launcher_icons:
   android: "ic_launcher"
-  image_path: "assets/logo2.png"
+  image_path: "assets/logo_cuadrado.png" # <-- Usamos el cuadrado para el icono
   min_sdk_android: 21
-  adaptive_icon_background: "#010101"  # Fondo negro puro
-  adaptive_icon_foreground: "assets/logo2.png" # Logo centrado
+  adaptive_icon_background: "#010101"
+  adaptive_icon_foreground: "assets/logo_cuadrado.png"

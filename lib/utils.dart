@@ -1,10 +1,9 @@
-import 'package:flutter/services.dart'; // <-- LA LÍNEA QUE FALTABA
+import 'package:flutter/services.dart';
 
 String formatGs(dynamic precio) {
   if (precio == null) return 'Gs. 0';
   double valor = (precio is String) ? double.tryParse(precio) ?? 0 : precio.toDouble();
   
-  // Formateamos con puntos para los miles
   final str = valor.toStringAsFixed(0).replaceAllMapped(
         RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
         (Match m) => '${m[1]}.',
@@ -12,7 +11,18 @@ String formatGs(dynamic precio) {
   return 'Gs. $str';
 }
 
-// Formateador para que el input de la app ponga los puntos mientras se escribe
+// NUEVO: Función para optimizar imágenes de Cloudinary
+String getOptimizedImageUrl(String? url, {int width = 600}) {
+  if (url == null || url.isEmpty) return '';
+  
+  // Si es de Cloudinary, le inyectamos las optimizaciones en la URL
+  if (url.contains('cloudinary.com') && url.contains('/upload/')) {
+    // q_auto (calidad automática), f_auto (formato webp/avif), w_xxx (ancho)
+    return url.replaceFirst('/upload/', '/upload/q_auto,f_auto,w_$width/');
+  }
+  return url;
+}
+
 class ThousandsSeparatorInputFormatter extends TextInputFormatter {
   final String separator;
   ThousandsSeparatorInputFormatter({this.separator = '.'});

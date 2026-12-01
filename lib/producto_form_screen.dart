@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:cloudinary_public/cloudinary_public.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'utils.dart';
+import 'widgets/glass_app_bar.dart'; 
 
 class ProductoFormScreen extends StatefulWidget {
   final Map<String, dynamic>? productoAEditar;
@@ -61,6 +62,29 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
     setState(() => _cargando = true);
 
     try {
+      // --- LÓGICA DE LÍMITE DE 10 PRODUCTOS DESTACADOS ---
+      if (_enDashboard) {
+        final query = await FirebaseFirestore.instance
+            .collection('productos')
+            .where('en_dashboard', isEqualTo: true)
+            .get();
+            
+        int totalDestacados = query.docs.length;
+        bool yaEraDestacado = false;
+        
+        if (widget.productoAEditar != null) {
+          final idActual = widget.productoAEditar!['id'];
+          yaEraDestacado = query.docs.any((doc) => doc.id == idActual);
+        }
+
+        if (!yaEraDestacado && totalDestacados >= 10) {
+          _mostrarMensaje('Límite alcanzado: Ya tienes 10 productos en la portada. Desactiva uno antes de agregar otro.', Colors.redAccent);
+          setState(() => _cargando = false);
+          return;
+        }
+      }
+      // ---------------------------------------------------
+
       String? urlFinal = _imgUrl;
       if (_imgLocal != null) {
         final resp = await _cloudinary.uploadFile(CloudinaryFile.fromFile(_imgLocal!.path, resourceType: CloudinaryResourceType.Image));
@@ -131,7 +155,6 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
       try {
         await FirebaseFirestore.instance.collection('productos').doc(id).delete();
         
-        // Si no hubo errores, entonces sí mostramos el mensaje verde y volvemos
         if (mounted) {
           Navigator.pop(context); 
           ScaffoldMessenger.of(context).showSnackBar(
@@ -160,27 +183,23 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final topPadding = kToolbarHeight + MediaQuery.of(context).padding.top + 20;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF7F5F0),
-      appBar: AppBar(
+      extendBodyBehindAppBar: true, 
+      appBar: GlassAppBar( 
         title: Text(
           widget.productoAEditar == null ? 'Nuevo Producto' : 'Editar Producto',
-          style: GoogleFonts.cormorantGaramond(fontSize: 26, fontWeight: FontWeight.bold, color: const Color(0xFFC6A66A), letterSpacing: 1),
+          style: GoogleFonts.cormorantGaramond(fontSize: 24, fontWeight: FontWeight.bold, color: const Color(0xFFC6A66A), letterSpacing: 1),
         ),
-        actions: [
-          if (widget.productoAEditar != null)
-            IconButton(
-              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-              tooltip: 'Eliminar Producto',
-              onPressed: _cargando ? null : _eliminarProducto,
-            ),
-        ],
+        // Sin botón de eliminar en el header
       ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.only(top: topPadding, left: 20, right: 20, bottom: 40),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

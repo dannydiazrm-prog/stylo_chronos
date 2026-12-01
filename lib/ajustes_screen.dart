@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'widgets/glass_app_bar.dart'; // <-- IMPORT DEL GLASS APP BAR
 
 class AjustesScreen extends StatefulWidget {
   const AjustesScreen({super.key});
@@ -21,7 +22,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
   @override
   void initState() {
     super.initState();
-    // Cargar el WhatsApp actual
     FirebaseFirestore.instance.collection('ajustes').doc('tienda').get().then((doc) {
       if (doc.exists && doc.data() != null) {
         setState(() {
@@ -32,7 +32,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
   }
 
   Future<void> _guardarWhatsApp() async {
-    final numero = _waController.text.trim().replaceAll(RegExp(r'[^0-9]'), ''); // Solo números
+    final numero = _waController.text.trim().replaceAll(RegExp(r'[^0-9]'), '');
     if (numero.isEmpty) return;
 
     setState(() => _cargandoWa = true);
@@ -64,7 +64,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
-        // Intentar cambiar la contraseña directo
         await user.updatePassword(nuevaPass);
         if (mounted) {
           _passController.clear();
@@ -72,7 +71,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
         }
       }
     } on FirebaseAuthException catch (e) {
-      // Si Firebase pide re-autenticación por seguridad
       if (e.code == 'requires-recent-login') {
         if (mounted) {
           _mostrarDialogoReautenticacion(nuevaPass);
@@ -135,21 +133,24 @@ class _AjustesScreenState extends State<AjustesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Calculamos el espacio del AppBar para que el contenido no quede oculto
+    final topPadding = kToolbarHeight + MediaQuery.of(context).padding.top + 20;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF7F5F0),
-      appBar: AppBar(
-        title: Text('Ajustes', style: GoogleFonts.cormorantGaramond(fontSize: 26, fontWeight: FontWeight.bold, color: const Color(0xFFC6A66A), letterSpacing: 1)),
+      extendBodyBehindAppBar: true, // <-- CRUCIAL PARA EL GLASS
+      appBar: GlassAppBar( // <-- NUEVO HEADER
+        title: Text('Ajustes', style: GoogleFonts.cormorantGaramond(fontSize: 24, fontWeight: FontWeight.bold, color: const Color(0xFFC6A66A), letterSpacing: 1)),
       ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.only(top: topPadding, left: 20, right: 20, bottom: 40),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 
-                // SECCIÓN WHATSAPP
                 _buildSeccionTitulo('Contacto de la Tienda'),
                 const SizedBox(height: 10),
                 Container(
@@ -181,7 +182,6 @@ class _AjustesScreenState extends State<AjustesScreen> {
                 ),
                 const SizedBox(height: 30),
 
-                // SECCIÓN CONTRASEÑA
                 _buildSeccionTitulo('Seguridad'),
                 const SizedBox(height: 10),
                 Container(

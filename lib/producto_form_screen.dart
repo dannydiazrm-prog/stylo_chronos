@@ -35,7 +35,6 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
       _nombre.text = widget.productoAEditar!['nombre'] ?? '';
       _desc.text = widget.productoAEditar!['descripcion'] ?? '';
       
-      // Formateamos el precio inicial
       final p = widget.productoAEditar!['precio'] ?? 0;
       _precio.text = p.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]}.');
       
@@ -83,7 +82,13 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
       if (widget.productoAEditar == null) {
         await FirebaseFirestore.instance.collection('productos').add(data);
       } else {
-        await FirebaseFirestore.instance.collection('productos').doc(widget.productoAEditar!['id']).update(data);
+        final id = widget.productoAEditar!['id'];
+        if (id == null) throw Exception('ID de producto no válido');
+        
+        await FirebaseFirestore.instance
+            .collection('productos')
+            .doc(id)
+            .set(data, SetOptions(merge: true));
       }
 
       if (mounted) Navigator.pop(context);
@@ -91,6 +96,49 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
       _mostrarMensaje('Error: $e', Colors.redAccent);
     } finally {
       if (mounted) setState(() => _cargando = false);
+    }
+  }
+
+  // --- NUEVA FUNCIÓN PARA ELIMINAR ---
+  Future<void> _eliminarProducto() async {
+    final id = widget.productoAEditar!['id'];
+    
+    // 1. Ventana de confirmación
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('¿Eliminar Producto?', style: GoogleFonts.cormorantGaramond(fontSize: 26, fontWeight: FontWeight.bold)),
+        content: Text('El producto "${widget.productoAEditar!['nombre']}" se borrará permanentemente. Esta acción no se puede deshacer.', style: GoogleFonts.montserrat()),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false), 
+            child: Text('Cancelar', style: GoogleFonts.montserrat(color: const Color(0xFF77736D)))
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    // 2. Si confirma, borramos de Firestore
+    if (confirmar == true) {
+      setState(() => _cargando = true);
+      try {
+        await FirebaseFirestore.instance.collection('productos').doc(id).delete();
+        if (mounted) {
+          Navigator.pop(context); // Vuelve a la lista de productos
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Producto eliminado correctamente'), backgroundColor: Colors.green),
+          );
+        }
+      } catch (e) {
+        _mostrarMensaje('Error al eliminar: $e', Colors.redAccent);
+        setState(() => _cargando = false);
+      }
     }
   }
 
@@ -116,17 +164,25 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
           widget.productoAEditar == null ? 'Nuevo Producto' : 'Editar Producto',
           style: GoogleFonts.cormorantGaramond(fontSize: 26, fontWeight: FontWeight.bold, color: const Color(0xFFC6A66A), letterSpacing: 1),
         ),
+        actions: [
+          // ICONO DE ELIMINAR EN LA BARRA SUPERIOR (Solo si estamos editando)
+          if (widget.productoAEditar != null)
+            IconButton(
+              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+              tooltip: 'Eliminar Producto',
+              onPressed: _cargando ? null : _eliminarProducto,
+            ),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600), // Centrado en pantallas grandes
+          constraints: const BoxConstraints(maxWidth: 600),
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 
-                // --- SECCIÓN 1: IMAGEN ---
                 _buildSeccionTitulo('Imagen del Producto'),
                 const SizedBox(height: 10),
                 GestureDetector(
@@ -158,7 +214,6 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
                 ),
                 const SizedBox(height: 30),
 
-                // --- SECCIÓN 2: INFORMACIÓN BÁSICA ---
                 _buildSeccionTitulo('Información Básica'),
                 const SizedBox(height: 10),
                 Container(
@@ -183,7 +238,6 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
                 ),
                 const SizedBox(height: 30),
 
-                // --- SECCIÓN 3: PRECIO Y CATEGORÍA ---
                 _buildSeccionTitulo('Precio y Clasificación'),
                 const SizedBox(height: 10),
                 Container(
@@ -217,7 +271,6 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
                 ),
                 const SizedBox(height: 30),
 
-                // --- SECCIÓN 4: VISIBILIDAD ---
                 _buildSeccionTitulo('Visibilidad'),
                 const SizedBox(height: 10),
                 Container(
@@ -233,7 +286,7 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
                 
                 const SizedBox(height: 40),
 
-                // BOTÓN GUARDAR PREMIUM
+                // BOTÓN GUARDAR
                 Container(
                   height: 55,
                   decoration: BoxDecoration(
@@ -259,6 +312,17 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
                     ),
                   ),
                 ),
+
+                // BOTÓN ELIMINAR (Solo si estamos editando)
+                if (widget.productoAEditar != null) ...[
+                  const SizedBox(height: 20),
+                  TextButton.icon(
+                    onPressed: _cargando ? null : _eliminarProducto,
+                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                    label: Text('Eliminar este producto', style: GoogleFonts.montserrat(color: Colors.redAccent, fontWeight: FontWeight.w600)),
+                  ),
+                ],
+
                 const SizedBox(height: 40),
               ],
             ),
@@ -267,8 +331,6 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
       ),
     );
   }
-
-  // --- HELPERS DE DISEÑO ---
 
   Widget _buildSeccionTitulo(String titulo) {
     return Row(

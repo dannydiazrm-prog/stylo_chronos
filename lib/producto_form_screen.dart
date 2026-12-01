@@ -99,11 +99,13 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
     }
   }
 
-  // --- NUEVA FUNCIÓN PARA ELIMINAR ---
   Future<void> _eliminarProducto() async {
     final id = widget.productoAEditar!['id'];
+    if (id == null) {
+      _mostrarMensaje('Error: No se encontró el ID del producto', Colors.redAccent);
+      return;
+    }
     
-    // 1. Ventana de confirmación
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -124,13 +126,14 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
       ),
     );
 
-    // 2. Si confirma, borramos de Firestore
     if (confirmar == true) {
       setState(() => _cargando = true);
       try {
         await FirebaseFirestore.instance.collection('productos').doc(id).delete();
+        
+        // Si no hubo errores, entonces sí mostramos el mensaje verde y volvemos
         if (mounted) {
-          Navigator.pop(context); // Vuelve a la lista de productos
+          Navigator.pop(context); 
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Producto eliminado correctamente'), backgroundColor: Colors.green),
           );
@@ -165,7 +168,6 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
           style: GoogleFonts.cormorantGaramond(fontSize: 26, fontWeight: FontWeight.bold, color: const Color(0xFFC6A66A), letterSpacing: 1),
         ),
         actions: [
-          // ICONO DE ELIMINAR EN LA BARRA SUPERIOR (Solo si estamos editando)
           if (widget.productoAEditar != null)
             IconButton(
               icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
@@ -276,7 +278,7 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
                 Container(
                   decoration: _buildCardDecoration(),
                   child: SwitchListTile(
-                    title: Text('Mostrar en Portada', style: GoogleFonts.montserrat(fontWeight: FontWeight.w600, fontSize: 14, color: const Color(0xFF171717))),
+                    title: Text('Mostrar en Portada', style: GoogleFonts.montserrat(fontWeight: FontWeight.w600, fontSize: 14, color: const Color(0xFF010101))),
                     subtitle: Text('Aparecerá en el Dashboard principal', style: GoogleFonts.montserrat(fontSize: 12, color: const Color(0xFF77736D))),
                     activeColor: const Color(0xFFC6A66A),
                     value: _enDashboard,
@@ -286,7 +288,6 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
                 
                 const SizedBox(height: 40),
 
-                // BOTÓN GUARDAR
                 Container(
                   height: 55,
                   decoration: BoxDecoration(
@@ -313,7 +314,6 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
                   ),
                 ),
 
-                // BOTÓN ELIMINAR (Solo si estamos editando)
                 if (widget.productoAEditar != null) ...[
                   const SizedBox(height: 20),
                   TextButton.icon(

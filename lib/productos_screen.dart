@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'producto_form_screen.dart';
 import 'utils.dart';
+import 'widgets/glass_app_bar.dart'; // <-- IMPORT DEL GLASS APP BAR
 
 class ProductosScreen extends StatefulWidget {
   const ProductosScreen({super.key});
@@ -17,9 +18,14 @@ class _ProductosScreenState extends State<ProductosScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Calculamos el espacio del AppBar para que el buscador no quede oculto
+    final topPadding = kToolbarHeight + MediaQuery.of(context).padding.top + 15;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Productos', style: GoogleFonts.cormorantGaramond(fontSize: 26, fontWeight: FontWeight.bold, color: const Color(0xFFC6A66A), letterSpacing: 1)),
+      backgroundColor: const Color(0xFFF7F5F0),
+      extendBodyBehindAppBar: true, // <-- CRUCIAL PARA EL GLASS
+      appBar: GlassAppBar( // <-- NUEVO HEADER
+        title: Text('Productos', style: GoogleFonts.cormorantGaramond(fontSize: 24, fontWeight: FontWeight.bold, color: const Color(0xFFC6A66A), letterSpacing: 1)),
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: const Color(0xFFC6A66A),
@@ -30,9 +36,9 @@ class _ProductosScreenState extends State<ProductosScreen> {
       ),
       body: Column(
         children: [
-          // BUSCADOR PREMIUM
+          // BUSCADOR PREMIUM CON MARGEN SUPERIOR AJUSTADO
           Padding(
-            padding: const EdgeInsets.only(top: 20, left: 20, right: 20, bottom: 10),
+            padding: EdgeInsets.only(top: topPadding, left: 20, right: 20, bottom: 10),
             child: Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -60,7 +66,13 @@ class _ProductosScreenState extends State<ProductosScreen> {
                 if (snapshot.hasError) return Center(child: Text('Error: ${snapshot.error}', style: GoogleFonts.montserrat()));
                 if (!snapshot.hasData || snapshot.data!.docs.isEmpty) return Center(child: Text('No hay productos cargados', style: GoogleFonts.montserrat(color: const Color(0xFF77736D))));
 
-                var todos = snapshot.data!.docs.map((d) => d.data() as Map<String, dynamic>).toList();
+                // GUARDAMOS EL ID REAL
+                var todos = snapshot.data!.docs.map((d) {
+                  final data = d.data() as Map<String, dynamic>;
+                  data['id'] = d.id; 
+                  return data;
+                }).toList();
+
                 if (_busqueda.isNotEmpty) {
                   todos = todos.where((p) => (p['nombre'] ?? '').toString().toLowerCase().contains(_busqueda.toLowerCase())).toList();
                 }
@@ -112,7 +124,7 @@ class _ProductosScreenState extends State<ProductosScreen> {
                                       children: [
                                         Text(
                                           prod['nombre'] ?? '', 
-                                          style: GoogleFonts.cormorantGaramond(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF171717)), 
+                                          style: GoogleFonts.cormorantGaramond(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF010101)), 
                                           maxLines: 1, 
                                           overflow: TextOverflow.ellipsis
                                         ),
@@ -132,7 +144,6 @@ class _ProductosScreenState extends State<ProductosScreen> {
                       ),
                     ),
                     
-                    // PAGINACIÓN PREMIUM
                     if (totalPag > 1)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 20, top: 10),

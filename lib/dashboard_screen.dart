@@ -3,7 +3,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'categorias_screen.dart';
 import 'productos_screen.dart';
-import 'ajustes_screen.dart'; // <-- NUEVO IMPORT
+import 'ajustes_screen.dart';
+import 'widgets/glass_app_bar.dart'; // <-- IMPORTAMOS EL NUEVO HEADER
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -12,20 +13,16 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F5F0),
-      appBar: AppBar(
-        title: Text('PANEL DE CONTROL', style: GoogleFonts.cormorantGaramond(color: const Color(0xFFC6A66A), fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 2)),
-        centerTitle: true,
+      extendBodyBehindAppBar: true, // <-- CRUCIAL PARA EL EFECTO GLASS
+      appBar: GlassAppBar( // <-- USAMOS EL NUEVO HEADER
+        title: Text('PANEL DE CONTROL', style: GoogleFonts.cormorantGaramond(color: const Color(0xFFC6A66A), fontSize: 20, fontWeight: FontWeight.bold, letterSpacing: 2)),
         actions: [
-          // BOTÓN DE AJUSTES
           IconButton(
-            icon: const Icon(Icons.settings_outlined, color: Color(0xFFC6A66A), size: 26),
-            tooltip: 'Ajustes',
+            icon: const Icon(Icons.settings_outlined, color: Color(0xFFC6A66A), size: 24),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const AjustesScreen())),
           ),
-          // BOTÓN DE CERRAR SESIÓN
           IconButton(
-            icon: const Icon(Icons.logout_rounded, color: Color(0xFFC6A66A), size: 26),
-            tooltip: 'Cerrar Sesión',
+            icon: const Icon(Icons.logout_rounded, color: Color(0xFFC6A66A), size: 24),
             onPressed: () async {
               showDialog(
                 context: context,
@@ -48,35 +45,39 @@ class DashboardScreen extends StatelessWidget {
               );
             },
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 5),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: Padding(
-            padding: const EdgeInsets.all(25),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text('Bienvenido al sistema de gestión', style: GoogleFonts.montserrat(fontSize: 14, color: const Color(0xFF77736D), letterSpacing: 1)),
-                const SizedBox(height: 40),
-                _buildTarjetaPremium(
-                  context,
-                  titulo: 'Categorías', 
-                  subtitulo: 'Agregar, editar u ordenar categorías',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const CategoriasScreen())),
-                ),
-                const SizedBox(height: 25),
-                _buildTarjetaPremium(
-                  context,
-                  titulo: 'Productos', 
-                  subtitulo: 'Ver, editar o borrar productos',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ProductosScreen())),
-                ),
-              ],
+      body: SingleChildScrollView( // <-- SCROLL POR SI LA PANTALLA ES MUY CHICA
+        padding: EdgeInsets.only(
+          top: kToolbarHeight + MediaQuery.of(context).padding.top + 30, // Evita que el contenido quede tapado por el AppBar
+          left: 25, 
+          right: 25, 
+          bottom: 30
+        ),
+        child: Column(
+          children: [
+            Text('Bienvenido al sistema de gestión', style: GoogleFonts.montserrat(fontSize: 13, color: const Color(0xFF77736D), letterSpacing: 1)),
+            const SizedBox(height: 25),
+            
+            // TARJETA CATEGORÍAS (Achicada)
+            _buildTarjetaPremium(
+              context,
+              titulo: 'Categorías', 
+              subtitulo: 'Agregar, editar u ordenar categorías',
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const CategoriasScreen())),
             ),
-          ),
+            
+            const SizedBox(height: 20), // Menos espacio entre tarjetas
+            
+            // TARJETA PRODUCTOS (Achicada)
+            _buildTarjetaPremium(
+              context,
+              titulo: 'Productos', 
+              subtitulo: 'Ver, editar o borrar productos',
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const ProductosScreen())),
+            ),
+          ],
         ),
       ),
     );
@@ -88,7 +89,7 @@ class DashboardScreen extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 35, horizontal: 25),
+        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20), // <-- ACHICADO AQUÍ
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
@@ -97,11 +98,11 @@ class DashboardScreen extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Text(titulo, style: GoogleFonts.cormorantGaramond(fontSize: 32, fontWeight: FontWeight.bold, color: const Color(0xFF010101), letterSpacing: 1)),
+            Text(titulo, style: GoogleFonts.cormorantGaramond(fontSize: 26, fontWeight: FontWeight.bold, color: const Color(0xFF010101), letterSpacing: 1)), // <-- TEXTO MÁS CHICO
+            const SizedBox(height: 8), // <-- ESPACIO MÁS CHICO
+            Container(width: 30, height: 2, color: const Color(0xFFC6A66A)),
             const SizedBox(height: 10),
-            Container(width: 40, height: 2, color: const Color(0xFFC6A66A)),
-            const SizedBox(height: 15),
-            Text(subtitulo, textAlign: TextAlign.center, style: GoogleFonts.montserrat(fontSize: 13, color: const Color(0xFF77736D), letterSpacing: 0.5)),
+            Text(subtitulo, textAlign: TextAlign.center, style: GoogleFonts.montserrat(fontSize: 12, color: const Color(0xFF77736D), letterSpacing: 0.5)),
           ],
         ),
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'widgets/glass_app_bar.dart'; // <-- IMPORT DEL GLASS APP BAR
 
 class CategoriasScreen extends StatefulWidget {
   const CategoriasScreen({super.key});
@@ -23,7 +24,7 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
           builder: (context, setStateDialog) {
             return AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              title: Text(id == null ? 'Nueva Categoría' : 'Editar Categoría', style: GoogleFonts.cormorantGaramond(fontSize: 28, fontWeight: FontWeight.bold, color: const Color(0xFF171717))),
+              title: Text(id == null ? 'Nueva Categoría' : 'Editar Categoría', style: GoogleFonts.cormorantGaramond(fontSize: 28, fontWeight: FontWeight.bold, color: const Color(0xFF010101))),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -82,8 +83,10 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Categorías', style: GoogleFonts.cormorantGaramond(fontSize: 26, fontWeight: FontWeight.bold, color: const Color(0xFFC6A66A), letterSpacing: 1)),
+      backgroundColor: const Color(0xFFF7F5F0),
+      extendBodyBehindAppBar: true, // <-- CRUCIAL PARA EL GLASS
+      appBar: GlassAppBar( // <-- NUEVO HEADER
+        title: Text('Categorías', style: GoogleFonts.cormorantGaramond(fontSize: 24, fontWeight: FontWeight.bold, color: const Color(0xFFC6A66A), letterSpacing: 1)),
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: const Color(0xFFC6A66A),
@@ -110,8 +113,11 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
           final docs = snapshot.data!.docs.toList();
           docs.sort((a, b) => (a['orden'] ?? 0).compareTo(b['orden'] ?? 0));
 
+          // Calculamos el espacio del AppBar para que la lista no quede oculta
+          final topPadding = kToolbarHeight + MediaQuery.of(context).padding.top + 20;
+
           return ListView.builder(
-            padding: const EdgeInsets.only(top: 20, left: 20, right: 20, bottom: 100),
+            padding: EdgeInsets.only(top: topPadding, left: 20, right: 20, bottom: 100),
             itemCount: docs.length,
             itemBuilder: (context, index) {
               final cat = docs[index];
@@ -127,7 +133,6 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
                   child: Row(
                     children: [
-                      // Controles de orden (Flechitas estilo elevador)
                       Container(
                         decoration: BoxDecoration(
                           color: const Color(0xFFF7F5F0),
@@ -163,10 +168,9 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
                       Expanded(
                         child: Text(
                           cat['nombre'], 
-                          style: GoogleFonts.cormorantGaramond(fontSize: 24, fontWeight: FontWeight.bold, color: const Color(0xFF171717))
+                          style: GoogleFonts.cormorantGaramond(fontSize: 24, fontWeight: FontWeight.bold, color: const Color(0xFF010101))
                         )
                       ),
-                      // Menú de opciones (Editar / Borrar)
                       PopupMenuButton<String>(
                         icon: const Icon(Icons.more_vert, color: Color(0xFF77736D)),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

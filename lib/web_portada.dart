@@ -17,15 +17,15 @@ class WebPortada extends StatelessWidget {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // HEADER RESPONSIVE
+            // HEADER (Mantenemos logo.png)
             Container(
               color: const Color(0xFF010101), 
               padding: const EdgeInsets.symmetric(vertical: 15), 
               width: double.infinity,
               child: Center(
                 child: Image.asset(
-                  'assets/logo.png', 
-                  height: isDesktop ? 100 : 70, // Más grande en PC
+                  'assets/logo.png', // Logo con texto
+                  height: isDesktop ? 100 : 70, 
                   fit: BoxFit.contain
                 )
               )
@@ -37,7 +37,7 @@ class WebPortada extends StatelessWidget {
             
             const SizedBox(height: 50),
             
-            // TÍTULO "NUESTROS PRODUCTOS" RESPONSIVE
+            // TÍTULO
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
@@ -76,16 +76,16 @@ class WebPortada extends StatelessWidget {
             
             const SizedBox(height: 50),
             
-            // BOTÓN VER CATÁLOGO (AHORA NEGRO Y DORADO)
+            // BOTÓN VER CATÁLOGO
             ElevatedButton(
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const CatalogoScreen())),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF010101), // Fondo Negro
-                foregroundColor: const Color(0xFFC6A66A), // Texto Dorado
+                backgroundColor: const Color(0xFF010101),
+                foregroundColor: const Color(0xFFC6A66A),
                 padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 20), 
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30), 
-                  side: const BorderSide(color: Color(0xFFC6A66A), width: 1.5) // Borde Dorado
+                  side: const BorderSide(color: Color(0xFFC6A66A), width: 1.5)
                 )
               ),
               child: Text('VER CATÁLOGO COMPLETO  ›', style: GoogleFonts.montserrat(fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 1)),
@@ -100,8 +100,13 @@ class WebPortada extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 50),
               child: Column(
                 children: [
-                  Image.asset('assets/logo.png', height: 80, fit: BoxFit.contain), // Logo más grande en el footer
-                  const SizedBox(height: 20),
+                  // AQUÍ CAMBIAMOS AL LOGO2.PNG
+                  Image.asset(
+                    'assets/logo2.png', // Logo sin texto (solo el símbolo)
+                    height: 80, 
+                    fit: BoxFit.contain
+                  ), 
+                  const SizedBox(height: 25), // Un poco más de espacio por si el logo es cuadrado
                   Text('ESTILO · CALIDAD · DISTINCIÓN', style: GoogleFonts.montserrat(color: Colors.white, letterSpacing: 4, fontSize: 12)),
                   const SizedBox(height: 30),
                   Text('Desarrollado por JPLABS', style: GoogleFonts.montserrat(color: const Color(0xFFC6A66A), fontSize: 12)),
@@ -114,11 +119,10 @@ class WebPortada extends StatelessWidget {
     );
   }
 
-  // TARJETA REDISEÑADA
   Widget _buildTarjeta(BuildContext context, Map<String, dynamic> prod, bool isDesktop) {
     return Container(
       width: 380, 
-      height: 160, // Un poco más de altura para que respire mejor
+      height: 160, 
       decoration: BoxDecoration(
         color: Colors.white, 
         borderRadius: BorderRadius.circular(12), 
@@ -126,7 +130,6 @@ class WebPortada extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Imagen de la izquierda (más ancha)
           SizedBox(
             width: 140,
             child: ClipRRect(
@@ -138,7 +141,6 @@ class WebPortada extends StatelessWidget {
               ),
             ),
           ),
-          // Información de la derecha
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(15),
@@ -149,7 +151,7 @@ class WebPortada extends StatelessWidget {
                   Text(
                     prod['nombre'] ?? '', 
                     style: GoogleFonts.cormorantGaramond(fontSize: 22, fontWeight: FontWeight.bold, color: const Color(0xFF010101)), 
-                    maxLines: 2, // Ahora permite 2 líneas para no cortar tanto el nombre
+                    maxLines: 2, 
                     overflow: TextOverflow.ellipsis
                   ),
                   const SizedBox(height: 5),

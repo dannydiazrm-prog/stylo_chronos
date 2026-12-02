@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -12,12 +13,16 @@ class WebDetalleProducto extends StatelessWidget {
     required this.producto,
   });
 
-  // PLACEHOLDER PARA PRODUCTOS SIN IMAGEN
+  static const Color fondo = Color(0xFFF7F5F0);
+  static const Color dorado = Color(0xFFC6A66A);
+  static const Color negro = Color(0xFF010101);
+  static const Color gris = Color(0xFF77736D);
+
   Widget _imagenVacia({double? height}) {
     return Container(
       width: double.infinity,
       height: height,
-      color: const Color(0xFFF7F5F0),
+      color: fondo,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -26,14 +31,14 @@ class WebDetalleProducto extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: const Color(0xFFC6A66A).withOpacity(0.5),
+                color: dorado.withOpacity(0.5),
                 width: 1.5,
               ),
             ),
             child: const Icon(
               Icons.inventory_2_outlined,
               size: 45,
-              color: Color(0xFFC6A66A),
+              color: dorado,
             ),
           ),
           const SizedBox(height: 12),
@@ -43,7 +48,7 @@ class WebDetalleProducto extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.w600,
               letterSpacing: 2,
-              color: const Color(0xFF77736D),
+              color: gris,
             ),
           ),
         ],
@@ -51,31 +56,30 @@ class WebDetalleProducto extends StatelessWidget {
     );
   }
 
-  // IMAGEN PRINCIPAL CON CONTROL DE ERRORES
-  Widget _construirImagenPrincipal() {
+  Widget _construirImagenPrincipal(double alto) {
     final imagenUrl = producto['imagen_url'];
 
     if (imagenUrl == null || imagenUrl.toString().trim().isEmpty) {
-      return _imagenVacia(height: 400);
+      return _imagenVacia(height: alto);
     }
 
     return Image.network(
       getOptimizedImageUrl(imagenUrl.toString(), width: 1000),
       fit: BoxFit.contain,
       width: double.infinity,
-      height: 400,
+      height: alto,
       errorBuilder: (context, error, stackTrace) {
-        return _imagenVacia(height: 400);
+        return _imagenVacia(height: alto);
       },
       loadingBuilder: (context, child, loadingProgress) {
         if (loadingProgress == null) return child;
 
         return Container(
-          height: 400,
-          color: const Color(0xFFF7F5F0),
+          height: alto,
+          color: fondo,
           child: const Center(
             child: CircularProgressIndicator(
-              color: Color(0xFFC6A66A),
+              color: dorado,
               strokeWidth: 2,
             ),
           ),
@@ -84,7 +88,6 @@ class WebDetalleProducto extends StatelessWidget {
     );
   }
 
-  // IMAGEN PARA PRODUCTOS RELACIONADOS
   Widget _construirImagenRelacionado(dynamic imagenUrl) {
     if (imagenUrl == null || imagenUrl.toString().trim().isEmpty) {
       return _imagenVacia(height: 150);
@@ -103,10 +106,10 @@ class WebDetalleProducto extends StatelessWidget {
 
         return Container(
           height: 150,
-          color: const Color(0xFFF7F5F0),
+          color: fondo,
           child: const Center(
             child: CircularProgressIndicator(
-              color: Color(0xFFC6A66A),
+              color: dorado,
               strokeWidth: 2,
             ),
           ),
@@ -128,7 +131,8 @@ class WebDetalleProducto extends StatelessWidget {
         final numero = doc.data()!['whatsapp'];
 
         final mensaje = Uri.encodeComponent(
-          'Hola! Estoy interesado en el producto: ${producto['nombre']} (${formatGs(producto['precio'])})',
+          'Hola! Estoy interesado en el producto: '
+          '${producto['nombre']} (${formatGs(producto['precio'])})',
         );
 
         final url = Uri.parse(
@@ -167,119 +171,162 @@ class WebDetalleProducto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = MediaQuery.of(context).size.width > 800;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final ancho = constraints.maxWidth;
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F5F0),
-      appBar: AppBar(
-        title: Text(
-          'Detalle del Producto',
-          style: GoogleFonts.montserrat(
-            color: Colors.white,
-            fontSize: 16,
-            letterSpacing: 1,
+        final bool esEscritorio = ancho >= 1000;
+        final bool esTablet = ancho >= 600 && ancho < 1000;
+
+        final double margen = ancho < 400
+            ? 16
+            : ancho < 600
+                ? 20
+                : ancho < 1000
+                    ? 28
+                    : 35;
+
+        final double espacioColumnas = ancho >= 1200 ? 55 : 30;
+
+        return Scaffold(
+          backgroundColor: fondo,
+          appBar: AppBar(
+            title: Text(
+              'Detalle del Producto',
+              style: GoogleFonts.montserrat(
+                color: Colors.white,
+                fontSize: 16,
+                letterSpacing: 1,
+              ),
+            ),
           ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1200),
-            child: Padding(
-              padding: const EdgeInsets.all(30),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // RUTA DE NAVEGACIÓN
-                  Row(
-                    children: [
-                      Text(
-                        'Inicio',
-                        style: GoogleFonts.montserrat(
-                          fontSize: 12,
-                          color: const Color(0xFF77736D),
-                        ),
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8),
-                        child: Icon(
-                          Icons.chevron_right,
-                          size: 14,
-                          color: Color(0xFFC6A66A),
-                        ),
-                      ),
-                      Text(
-                        'Catálogo',
-                        style: GoogleFonts.montserrat(
-                          fontSize: 12,
-                          color: const Color(0xFF77736D),
-                        ),
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8),
-                        child: Icon(
-                          Icons.chevron_right,
-                          size: 14,
-                          color: Color(0xFFC6A66A),
-                        ),
-                      ),
-                      Expanded(
-                        child: Text(
-                          producto['nombre'] ?? '',
-                          style: GoogleFonts.montserrat(
-                            fontSize: 12,
-                            color: const Color(0xFFC6A66A),
-                            fontWeight: FontWeight.bold,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
+          body: SingleChildScrollView(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1200),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: margen,
+                    vertical: ancho < 600 ? 20 : 30,
                   ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildRuta(),
 
-                  const SizedBox(height: 30),
+                      SizedBox(height: ancho < 600 ? 20 : 30),
 
-                  // DISTRIBUCIÓN SEGÚN PANTALLA
-                  isDesktop
-                      ? Row(
+                      if (esEscritorio)
+                        Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
                               flex: 5,
-                              child: _buildImagen(),
+                              child: _buildImagen(
+                                ancho >= 1200 ? 440 : 380,
+                              ),
                             ),
-                            const SizedBox(width: 50),
+                            SizedBox(width: espacioColumnas),
                             Expanded(
                               flex: 5,
-                              child: _buildInfo(context),
+                              child: _buildInfo(context, false),
                             ),
                           ],
                         )
-                      : Column(
+                      else if (esTablet)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildImagen(),
-                            const SizedBox(height: 30),
-                            _buildInfo(context),
+                            Expanded(
+                              flex: 5,
+                              child: _buildImagen(340),
+                            ),
+                            const SizedBox(width: 24),
+                            Expanded(
+                              flex: 5,
+                              child: _buildInfo(context, true),
+                            ),
+                          ],
+                        )
+                      else
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildImagen(
+                              ancho < 400 ? 280 : 340,
+                            ),
+                            const SizedBox(height: 25),
+                            _buildInfo(context, true),
                           ],
                         ),
 
-                  const SizedBox(height: 60),
+                      SizedBox(height: ancho < 600 ? 40 : 60),
 
-                  // PRODUCTOS RELACIONADOS
-                  _buildRelacionados(context),
+                      _buildRelacionados(context, ancho),
 
-                  const SizedBox(height: 40),
-                ],
+                      const SizedBox(height: 40),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildImagen() {
+  Widget _buildRuta() {
+    return Row(
+      children: [
+        Text(
+          'Inicio',
+          style: GoogleFonts.montserrat(
+            fontSize: 12,
+            color: gris,
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8),
+          child: Icon(
+            Icons.chevron_right,
+            size: 14,
+            color: dorado,
+          ),
+        ),
+        Text(
+          'Catálogo',
+          style: GoogleFonts.montserrat(
+            fontSize: 12,
+            color: gris,
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8),
+          child: Icon(
+            Icons.chevron_right,
+            size: 14,
+            color: dorado,
+          ),
+        ),
+        Expanded(
+          child: Text(
+            producto['nombre'] ?? '',
+            style: GoogleFonts.montserrat(
+              fontSize: 12,
+              color: dorado,
+              fontWeight: FontWeight.bold,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildImagen(double alto) {
     return Container(
+      width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -291,15 +338,18 @@ class WebDetalleProducto extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(15),
-        child: _construirImagenPrincipal(),
+        child: _construirImagenPrincipal(alto),
       ),
     );
   }
 
-  Widget _buildInfo(BuildContext context) {
+  Widget _buildInfo(BuildContext context, bool compacto) {
+    final double tamTitulo = compacto ? 34 : 42;
+    final double tamPrecio = compacto ? 24 : 28;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -309,10 +359,10 @@ class WebDetalleProducto extends StatelessWidget {
             vertical: 6,
           ),
           decoration: BoxDecoration(
-            color: const Color(0xFFC6A66A).withOpacity(0.1),
+            color: dorado.withOpacity(0.1),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: const Color(0xFFC6A66A).withOpacity(0.3),
+              color: dorado.withOpacity(0.3),
             ),
           ),
           child: Text(
@@ -320,7 +370,7 @@ class WebDetalleProducto extends StatelessWidget {
             style: GoogleFonts.montserrat(
               fontSize: 10,
               fontWeight: FontWeight.bold,
-              color: const Color(0xFFC6A66A),
+              color: dorado,
               letterSpacing: 1,
             ),
           ),
@@ -331,9 +381,9 @@ class WebDetalleProducto extends StatelessWidget {
         Text(
           producto['nombre'] ?? '',
           style: GoogleFonts.cormorantGaramond(
-            fontSize: 42,
+            fontSize: tamTitulo,
             fontWeight: FontWeight.bold,
-            color: const Color(0xFF010101),
+            color: negro,
             height: 1.1,
           ),
         ),
@@ -343,8 +393,8 @@ class WebDetalleProducto extends StatelessWidget {
         Text(
           formatGs(producto['precio']),
           style: GoogleFonts.montserrat(
-            fontSize: 28,
-            color: const Color(0xFFC6A66A),
+            fontSize: tamPrecio,
+            color: dorado,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -354,7 +404,7 @@ class WebDetalleProducto extends StatelessWidget {
         Container(
           height: 1,
           width: double.infinity,
-          color: const Color(0xFFC6A66A).withOpacity(0.3),
+          color: dorado.withOpacity(0.3),
         ),
 
         const SizedBox(height: 25),
@@ -364,7 +414,7 @@ class WebDetalleProducto extends StatelessWidget {
           style: GoogleFonts.montserrat(
             fontSize: 14,
             fontWeight: FontWeight.bold,
-            color: const Color(0xFF010101),
+            color: negro,
           ),
         ),
 
@@ -374,12 +424,12 @@ class WebDetalleProducto extends StatelessWidget {
           producto['descripcion'] ?? 'Sin descripción',
           style: GoogleFonts.montserrat(
             fontSize: 15,
-            color: const Color(0xFF77736D),
+            color: gris,
             height: 1.6,
           ),
         ),
 
-        const SizedBox(height: 40),
+        const SizedBox(height: 30),
 
         SizedBox(
           width: double.infinity,
@@ -388,24 +438,23 @@ class WebDetalleProducto extends StatelessWidget {
             onPressed: () => _abrirWhatsApp(context),
             icon: const Icon(
               Icons.chat_bubble_outline,
-              color: Color(0xFFC6A66A),
+              color: dorado,
             ),
             label: Text(
-              'CONSULTAR DISPONIBILIDAD',
+              'CONSULTAR POR WHATSAPP',
+              textAlign: TextAlign.center,
               style: GoogleFonts.montserrat(
-                fontSize: 14,
+                fontSize: compacto ? 11 : 14,
                 fontWeight: FontWeight.bold,
-                letterSpacing: 1,
+                letterSpacing: compacto ? 0.5 : 1,
               ),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF010101),
-              foregroundColor: const Color(0xFFC6A66A),
+              backgroundColor: negro,
+              foregroundColor: dorado,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                side: const BorderSide(
-                  color: Color(0xFFC6A66A),
-                ),
+                side: const BorderSide(color: dorado),
               ),
             ),
           ),
@@ -414,8 +463,10 @@ class WebDetalleProducto extends StatelessWidget {
     );
   }
 
-  Widget _buildRelacionados(BuildContext context) {
-    if (producto['categoria_id'] == null) {
+  Widget _buildRelacionados(BuildContext context, double ancho) {
+    final categoriaId = producto['categoria_id'];
+
+    if (categoriaId == null) {
       return const SizedBox();
     }
 
@@ -427,15 +478,17 @@ class WebDetalleProducto extends StatelessWidget {
             Container(
               width: 4,
               height: 24,
-              color: const Color(0xFFC6A66A),
+              color: dorado,
             ),
             const SizedBox(width: 12),
-            Text(
-              'También te puede interesar',
-              style: GoogleFonts.cormorantGaramond(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFF010101),
+            Expanded(
+              child: Text(
+                'También te puede interesar',
+                style: GoogleFonts.cormorantGaramond(
+                  fontSize: ancho < 400 ? 24 : 28,
+                  fontWeight: FontWeight.bold,
+                  color: negro,
+                ),
               ),
             ),
           ],
@@ -446,38 +499,46 @@ class WebDetalleProducto extends StatelessWidget {
         StreamBuilder<QuerySnapshot>(
           stream: FirebaseFirestore.instance
               .collection('productos')
-              .where(
-                'categoria_id',
-                isEqualTo: producto['categoria_id'],
-              )
-              .limit(4)
+              .where('categoria_id', isEqualTo: categoriaId)
               .snapshots(),
           builder: (context, snapshot) {
-            if (!snapshot.hasData) {
+            if (!snapshot.hasData || snapshot.hasError) {
               return const SizedBox();
             }
 
-            final relacionados = snapshot.data!.docs
-                .where((doc) {
-                  final data = doc.data() as Map<String, dynamic>;
+            final productoActualId = producto['id'];
+            final nombreActual = producto['nombre'];
 
-                  return doc.id != producto['id'] &&
-                      data['nombre'] != producto['nombre'];
-                })
-                .toList();
+            final relacionados = snapshot.data!.docs.where((doc) {
+              final data = doc.data() as Map<String, dynamic>;
+
+              if (productoActualId != null) {
+                return doc.id != productoActualId;
+              }
+
+              return data['nombre'] != nombreActual;
+            }).take(4).toList();
 
             if (relacionados.isEmpty) {
               return const SizedBox();
             }
 
+            final double anchoTarjeta = ancho < 380
+                ? (ancho - 32 - 12) / 2
+                : ancho < 600
+                    ? (ancho - 40 - 16) / 2
+                    : ancho < 900
+                        ? 200
+                        : 220;
+
             return Wrap(
-              spacing: 20,
+              spacing: 16,
               runSpacing: 20,
               children: relacionados.map((doc) {
-                final prod =
-                    doc.data() as Map<String, dynamic>;
+                final prod = Map<String, dynamic>.from(
+                  doc.data() as Map<String, dynamic>,
+                );
 
-                // Conservamos el ID para identificar el producto actual.
                 prod['id'] = doc.id;
 
                 return GestureDetector(
@@ -491,7 +552,7 @@ class WebDetalleProducto extends StatelessWidget {
                     );
                   },
                   child: Container(
-                    width: 220,
+                    width: anchoTarjeta,
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
@@ -503,29 +564,24 @@ class WebDetalleProducto extends StatelessWidget {
                       ],
                     ),
                     child: Column(
-                      crossAxisAlignment:
-                          CrossAxisAlignment.stretch,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         ClipRRect(
-                          borderRadius:
-                              const BorderRadius.vertical(
+                          borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(12),
                           ),
                           child: _construirImagenRelacionado(
                             prod['imagen_url'],
                           ),
                         ),
-
                         Padding(
                           padding: const EdgeInsets.all(12),
                           child: Column(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.start,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 prod['nombre'] ?? '',
-                                style:
-                                    GoogleFonts.cormorantGaramond(
+                                style: GoogleFonts.cormorantGaramond(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -536,7 +592,7 @@ class WebDetalleProducto extends StatelessWidget {
                                 formatGs(prod['precio']),
                                 style: GoogleFonts.montserrat(
                                   fontSize: 12,
-                                  color: const Color(0xFFC6A66A),
+                                  color: dorado,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),

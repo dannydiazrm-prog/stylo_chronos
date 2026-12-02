@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -16,12 +17,11 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
   String _ordenPrecio = 'ninguno';
   String? _categoriaSeleccionadaId;
   int _paginaActual = 0;
+
   final int _itemsPorPagina = 12;
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = MediaQuery.of(context).size.width > 800;
-
     return Scaffold(
       backgroundColor: const Color(0xFFF7F5F0),
       appBar: AppBar(
@@ -37,136 +37,176 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                Wrap(
-                  spacing: 15,
-                  runSpacing: 15,
-                  alignment: WrapAlignment.center,
+          // FILTROS RESPONSIVE
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final isSmall = width < 500;
+
+              return Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isSmall ? 15 : 25,
+                  vertical: 18,
+                ),
+                child: Column(
                   children: [
-                    SizedBox(
-                      width: isDesktop ? 400 : double.infinity,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.03),
-                              blurRadius: 10,
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: isSmall
+                              ? width - 30
+                              : width > 1000
+                                  ? 420
+                                  : width * 0.55,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.03),
+                                  blurRadius: 10,
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                        child: TextField(
-                          onChanged: (val) => setState(() {
-                            _busqueda = val;
-                            _paginaActual = 0;
-                          }),
-                          style: GoogleFonts.montserrat(),
-                          decoration: const InputDecoration(
-                            hintText: 'Buscar por nombre...',
-                            prefixIcon: Icon(
-                              Icons.search,
-                              color: Color(0xFFC6A66A),
+                            child: TextField(
+                              onChanged: (val) {
+                                setState(() {
+                                  _busqueda = val;
+                                  _paginaActual = 0;
+                                });
+                              },
+                              style: GoogleFonts.montserrat(
+                                fontSize: 13,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Buscar por nombre...',
+                                hintStyle: GoogleFonts.montserrat(
+                                  fontSize: 13,
+                                  color: const Color(0xFF999999),
+                                ),
+                                prefixIcon: const Icon(
+                                  Icons.search,
+                                  color: Color(0xFFC6A66A),
+                                ),
+                                border: InputBorder.none,
+                                contentPadding:
+                                    const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
+                              ),
                             ),
-                            border: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(vertical: 15),
                           ),
                         ),
-                      ),
+
+                        SizedBox(
+                          width: isSmall ? width - 30 : 210,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: DropdownButtonFormField<String>(
+                              value: _ordenPrecio,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                border: InputBorder.none,
+                                contentPadding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 5,
+                                ),
+                                prefixIcon: Icon(
+                                  Icons.sort,
+                                  color: Color(0xFFC6A66A),
+                                  size: 20,
+                                ),
+                              ),
+                              style: GoogleFonts.montserrat(
+                                fontSize: 12,
+                                color: const Color(0xFF171717),
+                              ),
+                              items: const [
+                                DropdownMenuItem(
+                                  value: 'ninguno',
+                                  child: Text('Relevancia'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'asc',
+                                  child: Text('Menor precio'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'desc',
+                                  child: Text('Mayor precio'),
+                                ),
+                              ],
+                              onChanged: (val) {
+                                if (val != null) {
+                                  setState(() {
+                                    _ordenPrecio = val;
+                                    _paginaActual = 0;
+                                  });
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    SizedBox(
-                      width: 200,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: DropdownButtonFormField<String>(
-                          value: _ordenPrecio,
-                          decoration: const InputDecoration(
-                            border: InputBorder.none,
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 15,
-                              vertical: 5,
-                            ),
-                            prefixIcon: Icon(
-                              Icons.sort,
-                              color: Color(0xFFC6A66A),
-                              size: 20,
-                            ),
+
+                    const SizedBox(height: 18),
+
+                    // CATEGORÍAS
+                    StreamBuilder<QuerySnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection('categorias')
+                          .orderBy('orden')
+                          .snapshots(),
+                      builder: (context, snapshot) {
+                        if (!snapshot.hasData ||
+                            snapshot.hasError) {
+                          return const SizedBox();
+                        }
+
+                        final categorias = snapshot.data!.docs;
+
+                        return SizedBox(
+                          height: 42,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            children: [
+                              _buildChipCategoria('Todos', null),
+                              ...categorias.map((cat) {
+                                final data = cat.data()
+                                    as Map<String, dynamic>;
+
+                                return _buildChipCategoria(
+                                  data['nombre']?.toString() ?? '',
+                                  cat.id,
+                                );
+                              }),
+                            ],
                           ),
-                          style: GoogleFonts.montserrat(
-                            fontSize: 13,
-                            color: const Color(0xFF171717),
-                          ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 'ninguno',
-                              child: Text('Relevancia'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'asc',
-                              child: Text('Menor precio'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'desc',
-                              child: Text('Mayor precio'),
-                            ),
-                          ],
-                          onChanged: (val) => setState(() {
-                            if (val != null) {
-                              _ordenPrecio = val;
-                              _paginaActual = 0;
-                            }
-                          }),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
-                StreamBuilder<QuerySnapshot>(
-                  stream: FirebaseFirestore.instance
-                      .collection('categorias')
-                      .orderBy('orden')
-                      .snapshots(),
-                  builder: (context, snapshot) {
-                    if (!snapshot.hasData) {
-                      return const SizedBox();
-                    }
-
-                    final categorias = snapshot.data!.docs;
-
-                    return SizedBox(
-                      height: 40,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          _buildChipCategoria('Todos', null),
-                          ...categorias.map(
-                            (cat) => _buildChipCategoria(
-                              cat['nombre'],
-                              cat.id,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
+              );
+            },
           ),
+
+          // PRODUCTOS
           Expanded(
             child: StreamBuilder<QuerySnapshot>(
               stream: FirebaseFirestore.instance
                   .collection('productos')
                   .snapshots(),
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
+                if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
                   return const Center(
                     child: CircularProgressIndicator(
                       color: Color(0xFFC6A66A),
@@ -174,48 +214,103 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
                   );
                 }
 
-                if (!snapshot.hasData) {
-                  return const Center(child: Text('No hay productos'));
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Text(
+                      'Error al cargar productos',
+                      style: GoogleFonts.montserrat(),
+                    ),
+                  );
                 }
 
+                if (!snapshot.hasData) {
+                  return const Center(
+                    child: Text('No hay productos'),
+                  );
+                }
+
+                // OBTENER PRODUCTOS
                 List<Map<String, dynamic>> todos =
                     snapshot.data!.docs.map((doc) {
-                  final producto = doc.data() as Map<String, dynamic>;
+                  final producto = Map<String, dynamic>.from(
+                    doc.data() as Map<String, dynamic>,
+                  );
+
                   producto['id'] = doc.id;
+
                   return producto;
                 }).toList();
 
+                // FILTRO POR CATEGORÍA
                 if (_categoriaSeleccionadaId != null) {
-                  todos = todos
-                      .where(
-                        (p) => p['categoria_id'] == _categoriaSeleccionadaId,
-                      )
-                      .toList();
+                  todos = todos.where((p) {
+                    return p['categoria_id'] ==
+                        _categoriaSeleccionadaId;
+                  }).toList();
                 }
 
-                if (_busqueda.isNotEmpty) {
+                // BÚSQUEDA
+                if (_busqueda.trim().isNotEmpty) {
                   todos = todos.where((p) {
                     return (p['nombre'] ?? '')
                         .toString()
                         .toLowerCase()
-                        .contains(_busqueda.toLowerCase());
+                        .contains(_busqueda.trim().toLowerCase());
                   }).toList();
                 }
 
-                if (_ordenPrecio == 'asc') {
-                  todos.sort(
-                    (a, b) => (a['precio'] ?? 0).compareTo(b['precio'] ?? 0),
-                  );
+                // ORDENAMIENTO
+                if (_ordenPrecio == 'ninguno') {
+                  // Destacados primero y luego fecha más reciente.
+                  todos.sort((a, b) {
+                    final destacadoA =
+                        a['en_dashboard'] == true;
+                    final destacadoB =
+                        b['en_dashboard'] == true;
+
+                    if (destacadoA != destacadoB) {
+                      return destacadoA ? -1 : 1;
+                    }
+
+                    final fechaA = a['fecha'] is Timestamp
+                        ? (a['fecha'] as Timestamp)
+                            .millisecondsSinceEpoch
+                        : 0;
+
+                    final fechaB = b['fecha'] is Timestamp
+                        ? (b['fecha'] as Timestamp)
+                            .millisecondsSinceEpoch
+                        : 0;
+
+                    return fechaB.compareTo(fechaA);
+                  });
+                } else if (_ordenPrecio == 'asc') {
+                  todos.sort((a, b) {
+                    final precioA =
+                        (a['precio'] as num?)?.toDouble() ?? 0;
+                    final precioB =
+                        (b['precio'] as num?)?.toDouble() ?? 0;
+
+                    return precioA.compareTo(precioB);
+                  });
                 } else if (_ordenPrecio == 'desc') {
-                  todos.sort(
-                    (a, b) => (b['precio'] ?? 0).compareTo(a['precio'] ?? 0),
-                  );
+                  todos.sort((a, b) {
+                    final precioA =
+                        (a['precio'] as num?)?.toDouble() ?? 0;
+                    final precioB =
+                        (b['precio'] as num?)?.toDouble() ?? 0;
+
+                    return precioB.compareTo(precioA);
+                  });
                 }
 
+                // PAGINACIÓN
                 final totalPaginas =
                     (todos.length / _itemsPorPagina).ceil();
 
-                final inicio = _paginaActual * _itemsPorPagina;
+                final inicio =
+                    _paginaActual * _itemsPorPagina;
+
                 final fin = (inicio + _itemsPorPagina < todos.length)
                     ? inicio + _itemsPorPagina
                     : todos.length;
@@ -235,126 +330,192 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
                   );
                 }
 
-                return Column(
-                  children: [
-                    Expanded(
-                      child: GridView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        gridDelegate:
-                            SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: isDesktop ? 4 : 2,
-                          crossAxisSpacing: 15,
-                          mainAxisSpacing: 15,
-                          childAspectRatio: 0.75,
-                        ),
-                        itemCount: productosPagina.length,
-                        itemBuilder: (context, index) {
-                          final prod = productosPagina[index];
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    final width = constraints.maxWidth;
 
-                          return GestureDetector(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      WebDetalleProducto(producto: prod),
+                    // COLUMNAS SEGÚN EL ESPACIO REAL
+                    final columnas = width >= 1200
+                        ? 4
+                        : width >= 800
+                            ? 3
+                            : 2;
+
+                    final horizontalPadding =
+                        width < 500 ? 12.0 : 22.0;
+
+                    return Column(
+                      children: [
+                        Expanded(
+                          child: GridView.builder(
+                            padding: EdgeInsets.fromLTRB(
+                              horizontalPadding,
+                              5,
+                              horizontalPadding,
+                              20,
+                            ),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: columnas,
+                              crossAxisSpacing: width < 500 ? 10 : 18,
+                              mainAxisSpacing: width < 500 ? 12 : 18,
+                              childAspectRatio: width < 500
+                                  ? 0.72
+                                  : 0.75,
+                            ),
+                            itemCount: productosPagina.length,
+                            itemBuilder: (context, index) {
+                              final prod = productosPagina[index];
+
+                              return GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          WebDetalleProducto(
+                                        producto: prod,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius:
+                                        BorderRadius.circular(16),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black
+                                            .withOpacity(0.04),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 3),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      // IMAGEN
+                                      Expanded(
+                                        child: ClipRRect(
+                                          borderRadius:
+                                              const BorderRadius.vertical(
+                                            top: Radius.circular(16),
+                                          ),
+                                          child: _buildImagenProducto(
+                                            prod,
+                                          ),
+                                        ),
+                                      ),
+
+                                      // INFORMACIÓN
+                                      Padding(
+                                        padding: EdgeInsets.all(
+                                          width < 500 ? 9 : 12,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              prod['nombre'] ?? '',
+                                              style: GoogleFonts
+                                                  .cormorantGaramond(
+                                                fontSize:
+                                                    width < 500 ? 17 : 19,
+                                                fontWeight:
+                                                    FontWeight.bold,
+                                              ),
+                                              maxLines: 1,
+                                              overflow:
+                                                  TextOverflow.ellipsis,
+                                            ),
+
+                                            const SizedBox(height: 4),
+
+                                            Text(
+                                              formatGs(prod['precio']),
+                                              style: GoogleFonts.montserrat(
+                                                fontSize:
+                                                    width < 500 ? 11 : 12,
+                                                color: const Color(
+                                                  0xFFC6A66A,
+                                                ),
+                                                fontWeight:
+                                                    FontWeight.bold,
+                                              ),
+                                              maxLines: 1,
+                                              overflow:
+                                                  TextOverflow.ellipsis,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               );
                             },
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.04),
-                                    blurRadius: 10,
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Expanded(
-                                    child: ClipRRect(
-                                      borderRadius:
-                                          const BorderRadius.vertical(
-                                        top: Radius.circular(16),
-                                      ),
-                                      child: _buildImagenProducto(prod),
-                                    ),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.all(12),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          prod['nombre'] ?? '',
-                                          style: GoogleFonts.cormorantGaramond(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          formatGs(prod['precio']),
-                                          style: GoogleFonts.montserrat(
-                                            fontSize: 12,
-                                            color: const Color(0xFFC6A66A),
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    if (totalPaginas > 1)
-                      Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            IconButton(
-                              icon: const Icon(
-                                Icons.arrow_back_ios,
-                                size: 16,
-                                color: Color(0xFFC6A66A),
-                              ),
-                              onPressed: _paginaActual > 0
-                                  ? () => setState(() => _paginaActual--)
-                                  : null,
-                            ),
-                            Text(
-                              'Página ${_paginaActual + 1} de $totalPaginas',
-                              style: GoogleFonts.montserrat(
-                                fontSize: 12,
-                                color: const Color(0xFF77736D),
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(
-                                Icons.arrow_forward_ios,
-                                size: 16,
-                                color: Color(0xFFC6A66A),
-                              ),
-                              onPressed: _paginaActual < totalPaginas - 1
-                                  ? () => setState(() => _paginaActual++)
-                                  : null,
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                  ],
+
+                        // PAGINACIÓN
+                        if (totalPaginas > 1)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              top: 8,
+                              bottom: 15,
+                            ),
+                            child: Row(
+                              mainAxisAlignment:
+                                  MainAxisAlignment.center,
+                              children: [
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.arrow_back_ios,
+                                    size: 16,
+                                    color: Color(0xFFC6A66A),
+                                  ),
+                                  onPressed: _paginaActual > 0
+                                      ? () {
+                                          setState(() {
+                                            _paginaActual--;
+                                          });
+                                        }
+                                      : null,
+                                ),
+
+                                Text(
+                                  'Página ${_paginaActual + 1} de $totalPaginas',
+                                  style: GoogleFonts.montserrat(
+                                    fontSize: 12,
+                                    color: const Color(0xFF77736D),
+                                  ),
+                                ),
+
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.arrow_forward_ios,
+                                    size: 16,
+                                    color: Color(0xFFC6A66A),
+                                  ),
+                                  onPressed:
+                                      _paginaActual < totalPaginas - 1
+                                          ? () {
+                                              setState(() {
+                                                _paginaActual++;
+                                              });
+                                            }
+                                          : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 );
               },
             ),
@@ -364,8 +525,12 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
     );
   }
 
-  Widget _buildImagenProducto(Map<String, dynamic> producto) {
-    final imagenUrl = producto['imagen_url']?.toString().trim() ?? '';
+  // IMAGEN DEL PRODUCTO
+  Widget _buildImagenProducto(
+    Map<String, dynamic> producto,
+  ) {
+    final imagenUrl =
+        producto['imagen_url']?.toString().trim() ?? '';
 
     if (imagenUrl.isEmpty) {
       return _buildImagenVacia();
@@ -373,6 +538,7 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
 
     return Image.network(
       getOptimizedImageUrl(imagenUrl, width: 600),
+      width: double.infinity,
       fit: BoxFit.contain,
       loadingBuilder: (context, child, loadingProgress) {
         if (loadingProgress == null) {
@@ -399,6 +565,7 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
     );
   }
 
+  // PLACEHOLDER
   Widget _buildImagenVacia() {
     return Container(
       width: double.infinity,
@@ -428,8 +595,12 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
     );
   }
 
-  Widget _buildChipCategoria(String nombre, String? id) {
-    final bool isSelected = _categoriaSeleccionadaId == id;
+  // CATEGORÍAS
+  Widget _buildChipCategoria(
+    String nombre,
+    String? id,
+  ) {
+    final isSelected = _categoriaSeleccionadaId == id;
 
     return Padding(
       padding: const EdgeInsets.only(right: 10),
@@ -438,7 +609,8 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
           nombre,
           style: GoogleFonts.montserrat(
             fontSize: 13,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            fontWeight:
+                isSelected ? FontWeight.bold : FontWeight.normal,
             color: isSelected
                 ? const Color(0xFFC6A66A)
                 : const Color(0xFF77736D),
@@ -456,10 +628,13 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
         ),
-        onSelected: (bool selected) => setState(() {
-          _categoriaSeleccionadaId = selected ? id : null;
-          _paginaActual = 0;
-        }),
+        onSelected: (selected) {
+          setState(() {
+            _categoriaSeleccionadaId =
+                selected ? id : null;
+            _paginaActual = 0;
+          });
+        },
       ),
     );
   }

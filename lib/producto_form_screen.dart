@@ -94,111 +94,151 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
     );
   }
 
-  Future<void> _guardar() async {
-    if (_nombre.text.trim().isEmpty ||
-        _precio.text.isEmpty ||
-        _catId == null) {
-      _mostrarMensaje(
-        'Faltan datos: nombre, precio y categoría',
-        Colors.redAccent,
-      );
-      return;
-    }
+  
+Future<void> _guardar() async {
+  if (_nombre.text.trim().isEmpty ||
+      _precio.text.isEmpty ||
+      _catId == null) {
+    _mostrarMensaje(
+      'Faltan datos: nombre, precio y categoría',
+      Colors.redAccent,
+    );
+    return;
+  }
 
-    final precioLimpio = _precio.text.replaceAll('.', '');
-    final pDouble = double.tryParse(precioLimpio);
+  final precioLimpio = _precio.text.replaceAll('.', '');
+  final pDouble = double.tryParse(precioLimpio);
 
-    if (pDouble == null) {
-      _mostrarMensaje(
-        'El precio debe ser un número válido',
-        Colors.redAccent,
-      );
-      return;
-    }
+  if (pDouble == null) {
+    _mostrarMensaje(
+      'El precio debe ser un número válido',
+      Colors.redAccent,
+    );
+    return;
+  }
 
-    setState(() => _cargando = true);
+  setState(() => _cargando = true);
 
-    try {
-      // LÍMITE DE 10 PRODUCTOS DESTACADOS
-      if (_enDashboard) {
-        final query = await FirebaseFirestore.instance
-            .collection('productos')
-            .where('en_dashboard', isEqualTo: true)
-            .get();
+  try {
+    final firestore = FirebaseFirestore.instance;
+    final productosRef = firestore.collection('productos');
 
-        int totalDestacados = query.docs.length;
-        bool yaEraDestacado = false;
+    int? nuevoOrdenDashboard;
 
-        if (widget.productoAEditar != null) {
-          final idActual = widget.productoAEditar!['id'];
-          yaEraDestacado =
-              query.docs.any((doc) => doc.id == idActual);
-        }
+    if (_enDashboard) {
+      final query = await productosRef
+          .where('en_dashboard', isEqualTo: true)
+          .get();
 
-        if (!yaEraDestacado && totalDestacados >= 10) {
-          _mostrarMensaje(
-            'Límite alcanzado: Ya tienes 10 productos en la portada. Desactiva uno antes de agregar otro.',
-            Colors.redAccent,
-          );
+      final idActual = widget.productoAEditar?['id'];
 
-          setState(() => _cargando = false);
-          return;
+      QueryDocumentSnapshot<Map<String, dynamic>>? documentoActual;
+
+      if (idActual != null) {
+        for (final doc in query.docs) {
+          if (doc.id == idActual) {
+            documentoActual = doc;
+            break;
+          }
         }
       }
 
-      // SUBIR IMAGEN SI SE SELECCIONÓ UNA NUEVA
-      // Si no hay imagen, el producto se guarda igualmente.
-      String? urlFinal = _imgUrl;
+      final yaEraDestacado = documentoActual != null;
 
-      if (_imgLocal != null) {
-        final resp = await _cloudinary.uploadFile(
-          CloudinaryFile.fromFile(
-            _imgLocal!.path,
-            resourceType: CloudinaryResourceType.Image,
-          ),
+      // Si no era destacado, verificamos el límite.
+      if (!yaEraDestacado && query.docs.length >= 10) {
+        _mostrarMensaje(
+          'Límite alcanzado: Ya tienes 10 productos en la portada. Desactiva uno antes de agregar otro.',
+          Colors.redAccent,
         );
-
-        urlFinal = resp.secureUrl;
+        return;
       }
 
-      final data = {
-        'nombre': _nombre.text.trim(),
-        'descripcion': _desc.text.trim(),
-        'precio': pDouble,
-        'categoria_id': _catId,
-        'en_dashboard': _enDashboard,
-        'imagen_url': urlFinal,
-        'fecha': FieldValue.serverTimestamp(),
-      };
+      // Calculamos la siguiente posición disponible.
+      int maxOrden = 0;
 
-      if (widget.productoAEditar == null) {
-        await FirebaseFirestore.instance
-            .collection('productos')
-            .add(data);
-      } else {
-        final id = widget.productoAEditar!['id'];
+      for (final doc in query.docs) {
+        final orden = doc.data()['orden_dashboard'];
 
-        if (id == null) {
-          throw Exception('ID de producto no válido');
+        if (orden is num && orden.toInt() > maxOrden) {
+          maxOrden = orden.toInt();
         }
-
-        await FirebaseFirestore.instance
-            .collection('productos')
-            .doc(id)
-            .set(data, SetOptions(merge: true));
       }
 
-      if (mounted) {
-        Navigator.pop(context);
+      final siguienteOrden = query.docs.length > maxOrden
+          ? query.docs.length + 1
+          : maxOrden + 1;
+
+      if (yaEraDestacado) {
+        final ordenAnterior =
+            documentoActual!.data()['orden_dashboard'];
+
+        // Conserva la posición si ya tenía una.
+        nuevoOrdenDashboard = ordenAnterior is num
+            ? ordenAnterior.toInt()
+            : siguienteOrden;
+      } else {
+        // Asigna la última posición al nuevo destacado.
+        nuevoOrdenDashboard = siguienteOrden;
       }
-    } catch (e) {
-      _mostrarMensaje('Error: $e', Colors.redAccent);
-    } finally {
-      if (mounted) {
-        setState(() => _cargando = false);
+    }
+
+    // SUBIR IMAGEN SI SE SELECCIONÓ UNA NUEVA.
+    String? urlFinal = _imgUrl;
+
+    if (_imgLocal != null) {
+      final resp = await _cloudinary.uploadFile(
+        CloudinaryFile.fromFile(
+          _imgLocal!.path,
+          resourceType: CloudinaryResourceType.Image,
+        ),
+      );
+
+      urlFinal = resp.secureUrl;
+    }
+
+    final Map<String, dynamic> data = {
+      'nombre': _nombre.text.trim(),
+      'descripcion': _desc.text.trim(),
+      'precio': pDouble,
+      'categoria_id': _catId,
+      'en_dashboard': _enDashboard,
+      'imagen_url': urlFinal,
+      'fecha': FieldValue.serverTimestamp(),
+    };
+
+    if (_enDashboard) {
+      data['orden_dashboard'] = nuevoOrdenDashboard;
+    } else if (widget.productoAEditar != null) {
+      // Elimina la posición cuando deja de ser destacado.
+      data['orden_dashboard'] = FieldValue.delete();
+    }
+
+    if (widget.productoAEditar == null) {
+      await productosRef.add(data);
+    } else {
+      final id = widget.productoAEditar!['id'];
+
+      if (id == null) {
+        throw Exception('ID de producto no válido');
       }
+
+      await productosRef
+          .doc(id)
+          .set(data, SetOptions(merge: true));
+    }
+
+    if (mounted) {
+      Navigator.pop(context);
+    }
+  } catch (e) {
+    _mostrarMensaje('Error: $e', Colors.redAccent);
+  } finally {
+    if (mounted) {
+      setState(() => _cargando = false);
     }
   }
+}
 
   Future<void> _eliminarProducto() async {
     final id = widget.productoAEditar!['id'];

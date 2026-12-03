@@ -1,9 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'utils.dart';
+import 'catalogo_screen.dart';
 
 class WebDetalleProducto extends StatelessWidget {
   final Map<String, dynamic> producto;
@@ -88,24 +88,27 @@ class WebDetalleProducto extends StatelessWidget {
     );
   }
 
-  Widget _construirImagenRelacionado(dynamic imagenUrl) {
+  Widget _construirImagenRelacionado(
+    dynamic imagenUrl, {
+    required double alto,
+  }) {
     if (imagenUrl == null || imagenUrl.toString().trim().isEmpty) {
-      return _imagenVacia(height: 150);
+      return _imagenVacia(height: alto);
     }
 
     return Image.network(
       getOptimizedImageUrl(imagenUrl.toString(), width: 400),
-      height: 150,
+      height: alto,
       width: double.infinity,
       fit: BoxFit.contain,
       errorBuilder: (context, error, stackTrace) {
-        return _imagenVacia(height: 150);
+        return _imagenVacia(height: alto);
       },
       loadingBuilder: (context, child, loadingProgress) {
         if (loadingProgress == null) return child;
 
         return Container(
-          height: 150,
+          height: alto,
           color: fondo,
           child: const Center(
             child: CircularProgressIndicator(
@@ -186,8 +189,6 @@ class WebDetalleProducto extends StatelessWidget {
                     ? 28
                     : 35;
 
-        final double espacioColumnas = ancho >= 1200 ? 55 : 30;
-
         return Scaffold(
           backgroundColor: fondo,
           appBar: AppBar(
@@ -226,7 +227,7 @@ class WebDetalleProducto extends StatelessWidget {
                                 ancho >= 1200 ? 440 : 380,
                               ),
                             ),
-                            SizedBox(width: espacioColumnas),
+                            const SizedBox(width: 40),
                             Expanded(
                               flex: 5,
                               child: _buildInfo(context, false),
@@ -264,7 +265,13 @@ class WebDetalleProducto extends StatelessWidget {
 
                       _buildRelacionados(context, ancho),
 
+                      const SizedBox(height: 35),
+
+                      _buildVolverCatalogo(context),
+
                       const SizedBox(height: 40),
+
+                      _buildFooter(ancho),
                     ],
                   ),
                 ),
@@ -463,12 +470,31 @@ class WebDetalleProducto extends StatelessWidget {
     );
   }
 
+  // PRODUCTOS RELACIONADOS EN CUADRÍCULA RESPONSIVE
   Widget _buildRelacionados(BuildContext context, double ancho) {
     final categoriaId = producto['categoria_id'];
 
     if (categoriaId == null) {
       return const SizedBox();
     }
+
+    final int columnas = ancho < 600
+        ? 2
+        : ancho < 1000
+            ? 3
+            : 4;
+
+    final double altoImagen = ancho < 600
+        ? 125
+        : ancho < 1000
+            ? 145
+            : 155;
+
+    final double proporcion = ancho < 600
+        ? 0.78
+        : ancho < 1000
+            ? 0.88
+            : 0.95;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -494,7 +520,7 @@ class WebDetalleProducto extends StatelessWidget {
           ],
         ),
 
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
 
         StreamBuilder<QuerySnapshot>(
           stream: FirebaseFirestore.instance
@@ -523,18 +549,20 @@ class WebDetalleProducto extends StatelessWidget {
               return const SizedBox();
             }
 
-            final double anchoTarjeta = ancho < 380
-                ? (ancho - 32 - 12) / 2
-                : ancho < 600
-                    ? (ancho - 40 - 16) / 2
-                    : ancho < 900
-                        ? 200
-                        : 220;
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: relacionados.length,
+              gridDelegate:
+                  SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columnas,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 18,
+                childAspectRatio: proporcion,
+              ),
+              itemBuilder: (context, index) {
+                final doc = relacionados[index];
 
-            return Wrap(
-              spacing: 16,
-              runSpacing: 20,
-              children: relacionados.map((doc) {
                 final prod = Map<String, dynamic>.from(
                   doc.data() as Map<String, dynamic>,
                 );
@@ -552,49 +580,65 @@ class WebDetalleProducto extends StatelessWidget {
                     );
                   },
                   child: Container(
-                    width: anchoTarjeta,
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(14),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.03),
+                          color: Colors.black.withOpacity(0.035),
                           blurRadius: 10,
+                          offset: const Offset(0, 3),
                         ),
                       ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        ClipRRect(
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(12),
-                          ),
-                          child: _construirImagenRelacionado(
-                            prod['imagen_url'],
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(14),
+                            ),
+                            child: _construirImagenRelacionado(
+                              prod['imagen_url'],
+                              alto: altoImagen,
+                            ),
                           ),
                         ),
+
                         Padding(
-                          padding: const EdgeInsets.all(12),
+                          padding: const EdgeInsets.fromLTRB(
+                            10,
+                            9,
+                            10,
+                            12,
+                          ),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
                                 prod['nombre'] ?? '',
-                                style: GoogleFonts.cormorantGaramond(
-                                  fontSize: 18,
+                                style:
+                                    GoogleFonts.cormorantGaramond(
+                                  fontSize: ancho < 600 ? 16 : 19,
                                   fontWeight: FontWeight.bold,
+                                  color: negro,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
+                              const SizedBox(height: 3),
                               Text(
                                 formatGs(prod['precio']),
                                 style: GoogleFonts.montserrat(
-                                  fontSize: 12,
+                                  fontSize: ancho < 600 ? 10 : 12,
                                   color: dorado,
                                   fontWeight: FontWeight.bold,
                                 ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ],
                           ),
@@ -603,11 +647,108 @@ class WebDetalleProducto extends StatelessWidget {
                     ),
                   ),
                 );
-              }).toList(),
+              },
             );
           },
         ),
       ],
+    );
+  }
+
+  // ACCESO PARA VOLVER AL CATÁLOGO
+  Widget _buildVolverCatalogo(BuildContext context) {
+  return Center(
+    child: ElevatedButton(
+      onPressed: () {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const CatalogoScreen(),
+          ),
+          (route) => false,
+        );
+      },
+      style: ElevatedButton.styleFrom(
+        backgroundColor: negro,
+        foregroundColor: dorado,
+        side: const BorderSide(color: dorado),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 28,
+          vertical: 16,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(30),
+        ),
+      ),
+      child: Text(
+        'VER CATÁLOGO COMPLETO',
+        style: GoogleFonts.montserrat(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 1,
+        ),
+      ),
+    ),
+  );
+}
+
+  // FOOTER COMPACTO DE STYLO
+  Widget _buildFooter(double ancho) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(
+        vertical: 30,
+        horizontal: 20,
+      ),
+      decoration: BoxDecoration(
+        color: negro,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Text(
+            'STYLO',
+            style: GoogleFonts.cormorantGaramond(
+              fontSize: ancho < 600 ? 30 : 36,
+              fontWeight: FontWeight.bold,
+              color: dorado,
+              letterSpacing: 4,
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          Text(
+            'ESTILO · CALIDAD · DISTINCIÓN',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.montserrat(
+              fontSize: ancho < 400 ? 9 : 11,
+              fontWeight: FontWeight.w500,
+              color: Colors.white,
+              letterSpacing: ancho < 400 ? 2 : 4,
+            ),
+          ),
+
+          const SizedBox(height: 22),
+
+          Container(
+            width: 45,
+            height: 1,
+            color: dorado.withOpacity(0.7),
+          ),
+
+          const SizedBox(height: 18),
+
+          Text(
+            'Desarrollado por JPLABS',
+            style: GoogleFonts.montserrat(
+              fontSize: 11,
+              color: dorado,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,7 +1,7 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'catalogo_screen.dart';
 import 'web_detalle_producto.dart';
 import 'utils.dart';
@@ -242,7 +242,20 @@ class WebPortada extends StatelessWidget {
               ),
             ),
 
-            SizedBox(height: isDesktop ? 80 : 60),
+            SizedBox(height: isDesktop ? 24 : 16),
+
+            // TIKTOK DESPUÉS DE VER CATÁLOGO COMPLETO
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: screenWidth < 600 ? 18.0 : 30.0,
+                ),
+                child: _buildTikTok(),
+              ),
+            ),
+
+            SizedBox(height: isDesktop ? 60 : 45),
 
             // FOOTER
             Container(
@@ -287,6 +300,122 @@ class WebPortada extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildTikTok() {
+    const urlTikTok =
+        'https://www.tiktok.com/@stylochronos.import';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 30),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compacto = constraints.maxWidth < 450;
+
+          return Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(
+              horizontal: compacto ? 16 : 28,
+              vertical: compacto ? 18 : 22,
+            ),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEDE0CF),
+              borderRadius: BorderRadius.circular(28),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: compacto ? 44 : 54,
+                  height: compacto ? 44 : 54,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF080808),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.music_note,
+                    color: Colors.white,
+                    size: 30,
+                  ),
+                ),
+
+                SizedBox(width: compacto ? 12 : 20),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Seguinos en TikTok',
+                        style: GoogleFonts.cormorantGaramond(
+                          fontSize: compacto ? 19 : 25,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF171512),
+                        ),
+                      ),
+                      Text(
+                        'Contenido, novedades y mucho más',
+                        style: GoogleFonts.montserrat(
+                          fontSize: compacto ? 9 : 12,
+                          color: const Color(0xFF65594C),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(width: 8),
+
+                InkWell(
+                  borderRadius: BorderRadius.circular(30),
+                  onTap: () async {
+                    final uri = Uri.parse(urlTikTok);
+
+                    if (await canLaunchUrl(uri)) {
+                      await launchUrl(
+                        uri,
+                        mode: LaunchMode.externalApplication,
+                      );
+                    }
+                  },
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compacto ? 10 : 18,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: const Color(0xFF171512),
+                      ),
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          compacto ? 'TikTok' : '@stylochronos.import',
+                          style: GoogleFonts.montserrat(
+                            fontSize: compacto ? 9 : 11,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF171512),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        const Icon(
+                          Icons.arrow_outward,
+                          size: 14,
+                          color: Color(0xFF171512),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

@@ -657,7 +657,29 @@ class WebDetalleProducto extends StatelessWidget {
 
   // ACCESO PARA VOLVER AL CATÁLOGO
   Widget _buildVolverCatalogo(BuildContext context) {
-  return Center(
+  return Column(
+    children: [
+      Text(
+        '¿Buscás algo diferente?',
+        textAlign: TextAlign.center,
+        style: GoogleFonts.cormorantGaramond(
+          fontSize: 30,
+          fontWeight: FontWeight.bold,
+          color: negro,
+        ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        'Descubrí todos los productos disponibles en nuestro catálogo.',
+        textAlign: TextAlign.center,
+        style: GoogleFonts.montserrat(
+          fontSize: 13,
+          color: gris,
+          height: 1.5,
+        ),
+      ),
+      const SizedBox(height: 22),
+      Center(
     child: ElevatedButton(
       onPressed: () {
         Navigator.pushAndRemoveUntil(
@@ -688,63 +710,38 @@ class WebDetalleProducto extends StatelessWidget {
           letterSpacing: 1,
         ),
       ),
-    ),
+      ),
+      ),
+    ],
   );
 }
 
-  // FOOTER COMPACTO DE STYLO
+  // FOOTER CON EL MISMO LOGO DE LA PORTADA
   Widget _buildFooter(double ancho) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
-        vertical: 30,
-        horizontal: 20,
+        vertical: 40,
+        horizontal: 15,
       ),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: negro,
-        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         children: [
-          Text(
-            'STYLO',
-            style: GoogleFonts.cormorantGaramond(
-              fontSize: ancho < 600 ? 30 : 36,
-              fontWeight: FontWeight.bold,
-              color: dorado,
-              letterSpacing: 4,
-            ),
+          Image.asset(
+            'assets/logo2.png',
+            height: 80,
+            fit: BoxFit.contain,
           ),
-
-          const SizedBox(height: 8),
-
+          const SizedBox(height: 25),
           Text(
             'ESTILO · CALIDAD · DISTINCIÓN',
             textAlign: TextAlign.center,
             style: GoogleFonts.montserrat(
-              fontSize: ancho < 400 ? 9 : 11,
-              fontWeight: FontWeight.w500,
               color: Colors.white,
-              letterSpacing: ancho < 400 ? 2 : 4,
-            ),
-          ),
-
-          const SizedBox(height: 22),
-
-          Container(
-            width: 45,
-            height: 1,
-            color: dorado.withOpacity(0.7),
-          ),
-
-          const SizedBox(height: 18),
-
-          Text(
-            'Desarrollado por JPLABS',
-            style: GoogleFonts.montserrat(
+              letterSpacing: 3,
               fontSize: 11,
-              color: dorado,
-              fontWeight: FontWeight.w500,
             ),
           ),
         ],

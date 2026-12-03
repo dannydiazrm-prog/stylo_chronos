@@ -13,12 +13,11 @@
 
   <link rel="icon" type="image/png" href="logo_cuadrado.png">
   <link rel="manifest" href="manifest.json">
-
   <meta name="theme-color" content="#010101">
 
   <style>
     body {
-      background-color: #010101;
+      background: #010101;
       margin: 0;
     }
 
@@ -41,18 +40,10 @@
     }
 
     .loading-logo {
-      width: 150px;
-      height: 110px;
+      width: 180px;
+      height: 180px;
       object-fit: contain;
       animation: logo-appear 1.2s ease;
-    }
-
-    .loading-title {
-      color: #C6A66A;
-      font-family: Georgia, serif;
-      font-size: 27px;
-      letter-spacing: 5px;
-      margin-top: 12px;
     }
 
     .loading-subtitle {
@@ -60,7 +51,7 @@
       font-family: Arial, sans-serif;
       font-size: 10px;
       letter-spacing: 3px;
-      margin-top: 12px;
+      margin-top: 20px;
       text-align: center;
     }
 
@@ -68,7 +59,7 @@
       width: 150px;
       height: 2px;
       background: #292929;
-      margin-top: 55px;
+      margin-top: 45px;
       overflow: hidden;
       border-radius: 10px;
     }
@@ -111,13 +102,12 @@
 <body>
 
   <div id="loading-screen">
+
     <img
       class="loading-logo"
-      src="assets/logo2.png"
-      alt="Stylo Chronos"
+      src="logo_cuadrado.png"
+      alt="Stylo Chronos & Import"
     >
-
-    <div class="loading-title">STYLO</div>
 
     <div class="loading-subtitle">
       ESTILO · CALIDAD · DISTINCIÓN
@@ -128,6 +118,7 @@
     <div class="loading-message">
       PREPARANDO TU EXPERIENCIA...
     </div>
+
   </div>
 
   <script>

@@ -76,7 +76,7 @@ class _WebDetalleProductoState extends State<WebDetalleProducto> {
     if (_imagenes.length <= 1) return;
 
     _timer = Timer.periodic(
-      const Duration(seconds: 2),
+      const Duration(seconds: 5),
       (timer) {
         if (!mounted || _carruselPausado) return;
 
@@ -387,88 +387,69 @@ class _WebDetalleProductoState extends State<WebDetalleProducto> {
         const Color(0xFFB8AFA3);
   }
 
-  Widget _buildSelectorColores() {
-    final colorActual = _imagenes[_indiceImagen]['color']?.toString();
+  
+Widget _buildSelectorColores() {
+  final colorActual = _imagenes[_indiceImagen]['color']?.toString();
 
-    return Column(
-      children: [
-        Text(
-          'ELEGÍ UN COLOR',
-          style: GoogleFonts.montserrat(
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.5,
-            color: gris,
+  return Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: _coloresDisponibles.map((nombre) {
+      final seleccionado = colorActual != null &&
+          colorActual.toLowerCase() == nombre.toLowerCase();
+
+      final colorMuestra = _obtenerColorMuestra(nombre);
+
+      return GestureDetector(
+        onTap: () {
+          _pausarCarrusel();
+
+          final indice = _imagenes.indexWhere((imagen) {
+            final color = imagen['color']?.toString() ?? '';
+            return color.toLowerCase() == nombre.toLowerCase();
+          });
+
+          if (indice >= 0) {
+            _pageController.animateToPage(
+              indice,
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeInOut,
+            );
+          }
+        },
+        child: Tooltip(
+          message: nombre,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            margin: const EdgeInsets.symmetric(horizontal: 5),
+            width: seleccionado ? 24 : 9,
+            height: 9,
+            decoration: BoxDecoration(
+              color: colorMuestra,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: seleccionado
+                    ? dorado
+                    : colorMuestra == const Color(0xFFF5F5F2)
+                        ? Colors.black26
+                        : Colors.transparent,
+                width: seleccionado ? 2 : 1,
+              ),
+              boxShadow: seleccionado
+                  ? [
+                      BoxShadow(
+                        color: dorado.withOpacity(0.25),
+                        blurRadius: 4,
+                        spreadRadius: 1,
+                      ),
+                    ]
+                  : null,
+            ),
           ),
         ),
-        const SizedBox(height: 10),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 10,
-          runSpacing: 10,
-          children: _coloresDisponibles.map((nombre) {
-            final seleccionado = colorActual != null &&
-                colorActual.toLowerCase() == nombre.toLowerCase();
-
-            return Tooltip(
-              message: nombre,
-              child: GestureDetector(
-                onTap: () {
-                  _pausarCarrusel();
-
-                  final indice = _imagenes.indexWhere((imagen) {
-                    final color = imagen['color']?.toString() ?? '';
-                    return color.toLowerCase() == nombre.toLowerCase();
-                  });
-
-                  if (indice >= 0) {
-                    _pageController.animateToPage(
-                      indice,
-                      duration: const Duration(milliseconds: 350),
-                      curve: Curves.easeInOut,
-                    );
-                  }
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  width: 27,
-                  height: 27,
-                  decoration: BoxDecoration(
-                    color: _obtenerColorMuestra(nombre),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: seleccionado ? dorado : Colors.black12,
-                      width: seleccionado ? 2.5 : 1,
-                    ),
-                    boxShadow: seleccionado
-                        ? [
-                            BoxShadow(
-                              color: dorado.withOpacity(0.25),
-                              blurRadius: 5,
-                              spreadRadius: 1,
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: seleccionado
-                      ? Icon(
-                          Icons.check,
-                          size: 16,
-                          color: nombre.toLowerCase() == 'blanco' ||
-                                  nombre.toLowerCase() == 'amarillo' ||
-                                  nombre.toLowerCase() == 'beige'
-                              ? negro
-                              : Colors.white,
-                        )
-                      : null,
-                ),
-              ),
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
+      );
+    }).toList(),
+  );
+}
 
   Widget _botonCarrusel({
     required IconData icono,

@@ -38,7 +38,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // --- NUEVA FUNCIÓN PARA RECUPERAR CONTRASEÑA ---
   Future<void> _recuperarPassword() async {
     final emailCtrl = TextEditingController(text: _emailController.text.trim());
     
@@ -140,7 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
-                // BOTÓN DE OLVIDÉ CONTRASEÑA
+                
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(

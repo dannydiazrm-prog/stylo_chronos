@@ -60,7 +60,7 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
     super.dispose();
   }
 
-  // SELECCIONAR O CAMBIAR IMAGEN
+  
   Future<void> _seleccionarImagen() async {
     try {
       final picked = await ImagePicker().pickImage(
@@ -81,7 +81,7 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
     }
   }
 
-  // ELIMINAR IMAGEN DEL PRODUCTO
+  
   void _eliminarImagen() {
     setState(() {
       _imgLocal = null;
@@ -145,16 +145,16 @@ Future<void> _guardar() async {
 
       final yaEraDestacado = documentoActual != null;
 
-      // Si no era destacado, verificamos el límite.
+      
       if (!yaEraDestacado && query.docs.length >= 10) {
         _mostrarMensaje(
-          'Límite alcanzado: Ya tienes 10 productos en la portada. Desactiva uno antes de agregar otro.',
+          'Límite alcanzado: Ya tenes 10 productos en la portada. Desactiva uno antes de agregar otro.',
           Colors.redAccent,
         );
         return;
       }
 
-      // Calculamos la siguiente posición disponible.
+      
       int maxOrden = 0;
 
       for (final doc in query.docs) {
@@ -173,17 +173,17 @@ Future<void> _guardar() async {
         final ordenAnterior =
             documentoActual!.data()['orden_dashboard'];
 
-        // Conserva la posición si ya tenía una.
+        
         nuevoOrdenDashboard = ordenAnterior is num
             ? ordenAnterior.toInt()
             : siguienteOrden;
       } else {
-        // Asigna la última posición al nuevo destacado.
+        
         nuevoOrdenDashboard = siguienteOrden;
       }
     }
 
-    // SUBIR IMAGEN SI SE SELECCIONÓ UNA NUEVA.
+    
     String? urlFinal = _imgUrl;
 
     if (_imgLocal != null) {
@@ -210,7 +210,7 @@ Future<void> _guardar() async {
     if (_enDashboard) {
       data['orden_dashboard'] = nuevoOrdenDashboard;
     } else if (widget.productoAEditar != null) {
-      // Elimina la posición cuando deja de ser destacado.
+      
       data['orden_dashboard'] = FieldValue.delete();
     }
 
@@ -339,7 +339,7 @@ Future<void> _guardar() async {
     }
   }
 
-  // PLACEHOLDER CUANDO NO HAY IMAGEN
+  
   Widget _buildImagenVacia() {
     return Container(
       color: const Color(0xFFF7F5F0),
@@ -378,7 +378,7 @@ Future<void> _guardar() async {
     );
   }
 
-  // VISTA PREVIA DE IMAGEN
+  
   Widget _buildVistaPrevia() {
     if (_imgLocal != null) {
       return Image.file(
@@ -471,7 +471,7 @@ Future<void> _guardar() async {
 
                 const SizedBox(height: 12),
 
-                // BOTONES DE IMAGEN
+                
                 Row(
                   children: [
                     Expanded(
@@ -543,7 +543,7 @@ Future<void> _guardar() async {
                 const SizedBox(height: 8),
 
                 Text(
-                  'La fotografía es opcional. Podés utilizar imágenes de distintos tamaños y proporciones.',
+                  'Trata de usar imágenes similares para que quede bien en la web.',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.montserrat(
                     fontSize: 11,

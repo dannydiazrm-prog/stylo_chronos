@@ -161,7 +161,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                     children: [
                       Text('Número de WhatsApp', style: GoogleFonts.montserrat(fontWeight: FontWeight.w600, fontSize: 14)),
                       const SizedBox(height: 5),
-                      Text('Ingresa el número con código de país, sin el signo + (Ej: 595981123456)', style: GoogleFonts.montserrat(fontSize: 11, color: const Color(0xFF77736D))),
+                      Text('Ingresa tu número de whatsApp para contacto desde la web', style: GoogleFonts.montserrat(fontSize: 11, color: const Color(0xFF77736D))),
                       const SizedBox(height: 15),
                       TextField(
                         controller: _waController,

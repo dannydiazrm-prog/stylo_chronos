@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -657,64 +658,63 @@ class WebDetalleProducto extends StatelessWidget {
 
   // ACCESO PARA VOLVER AL CATÁLOGO
   Widget _buildVolverCatalogo(BuildContext context) {
-  return Column(
-    children: [
-      Text(
-        '¿Buscás algo diferente?',
-        textAlign: TextAlign.center,
-        style: GoogleFonts.cormorantGaramond(
-          fontSize: 30,
-          fontWeight: FontWeight.bold,
-          color: negro,
-        ),
-      ),
-      const SizedBox(height: 8),
-      Text(
-        'Descubrí todos los productos disponibles en nuestro catálogo.',
-        textAlign: TextAlign.center,
-        style: GoogleFonts.montserrat(
-          fontSize: 13,
-          color: gris,
-          height: 1.5,
-        ),
-      ),
-      const SizedBox(height: 22),
-      Center(
-    child: ElevatedButton(
-      onPressed: () {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const CatalogoScreen(),
+    return Column(
+      children: [
+        Text(
+          '¿Buscás algo diferente?',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.cormorantGaramond(
+            fontSize: 30,
+            fontWeight: FontWeight.bold,
+            color: negro,
           ),
-          (route) => false,
-        );
-      },
-      style: ElevatedButton.styleFrom(
-        backgroundColor: negro,
-        foregroundColor: dorado,
-        side: const BorderSide(color: dorado),
-        padding: const EdgeInsets.symmetric(
-          horizontal: 28,
-          vertical: 16,
         ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(30),
+        const SizedBox(height: 8),
+        Text(
+          'Descubrí todos los productos disponibles en nuestro catálogo.',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.montserrat(
+            fontSize: 13,
+            color: gris,
+            height: 1.5,
+          ),
         ),
-      ),
-      child: Text(
-        'VER CATÁLOGO COMPLETO',
-        style: GoogleFonts.montserrat(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1,
+        const SizedBox(height: 22),
+        Center(
+          child: ElevatedButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const CatalogoScreen(),
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: negro,
+              foregroundColor: dorado,
+              side: const BorderSide(color: dorado),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 28,
+                vertical: 16,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(30),
+              ),
+            ),
+            child: Text(
+              'VER CATÁLOGO COMPLETO',
+              style: GoogleFonts.montserrat(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1,
+              ),
+            ),
+          ),
         ),
-      ),
-      ),
-      ),
-    ],
-  );
-}
+      ],
+    );
+  }
 
   // FOOTER CON EL MISMO LOGO DE LA PORTADA
   Widget _buildFooter(double ancho) {

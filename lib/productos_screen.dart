@@ -414,7 +414,7 @@ class _ProductosScreenState extends State<ProductosScreen> {
                           width: double.infinity,
                           padding: const EdgeInsets.only(
                             top: 8,
-                            bottom: 12,
+                            bottom: 85,
                           ),
                           color: const Color(0xFFF7F5F0),
                           child: Row(

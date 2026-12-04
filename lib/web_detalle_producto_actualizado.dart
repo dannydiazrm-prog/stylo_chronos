@@ -1,4 +1,5 @@
 
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -6,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'utils.dart';
 import 'catalogo_screen.dart';
 
-class WebDetalleProducto extends StatelessWidget {
+class WebDetalleProducto extends StatefulWidget {
   final Map<String, dynamic> producto;
 
   const WebDetalleProducto({
@@ -14,10 +15,98 @@ class WebDetalleProducto extends StatelessWidget {
     required this.producto,
   });
 
+  @override
+  State<WebDetalleProducto> createState() => _WebDetalleProductoState();
+}
+
+class _WebDetalleProductoState extends State<WebDetalleProducto> {
   static const Color fondo = Color(0xFFF7F5F0);
   static const Color dorado = Color(0xFFC6A66A);
   static const Color negro = Color(0xFF010101);
   static const Color gris = Color(0xFF77736D);
+
+  final PageController _pageController = PageController();
+  Timer? _timer;
+
+  late List<Map<String, dynamic>> _imagenes;
+
+  int _indiceImagen = 0;
+  bool _carruselPausado = false;
+
+  Map<String, dynamic> get producto => widget.producto;
+
+  @override
+  void initState() {
+    super.initState();
+    _prepararImagenes();
+    _iniciarCarrusel();
+  }
+
+  void _prepararImagenes() {
+    final lista = producto['imagenes'];
+
+    if (lista is List && lista.isNotEmpty) {
+      _imagenes = lista
+          .whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .where((item) =>
+              item['url'] != null &&
+              item['url'].toString().trim().isNotEmpty)
+          .take(5)
+          .toList();
+    } else {
+      _imagenes = [];
+    }
+
+    // Compatibilidad con productos antiguos.
+    if (_imagenes.isEmpty) {
+      final imagenAnterior = producto['imagen_url'];
+
+      if (imagenAnterior != null &&
+          imagenAnterior.toString().trim().isNotEmpty) {
+        _imagenes.add({
+          'url': imagenAnterior.toString(),
+          'color': null,
+        });
+      }
+    }
+  }
+
+  void _iniciarCarrusel() {
+    if (_imagenes.length <= 1) return;
+
+    _timer = Timer.periodic(
+      const Duration(seconds: 2),
+      (timer) {
+        if (!mounted || _carruselPausado) return;
+
+        final siguiente = (_indiceImagen + 1) % _imagenes.length;
+
+        _pageController.animateToPage(
+          siguiente,
+          duration: const Duration(milliseconds: 450),
+          curve: Curves.easeInOut,
+        );
+      },
+    );
+  }
+
+  void _pausarCarrusel() {
+    if (_carruselPausado) return;
+
+    setState(() {
+      _carruselPausado = true;
+    });
+
+    _timer?.cancel();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
 
   Widget _imagenVacia({double? height}) {
     return Container(
@@ -57,10 +146,12 @@ class WebDetalleProducto extends StatelessWidget {
     );
   }
 
-  Widget _construirImagenPrincipal(double alto) {
-    final imagenUrl = producto['imagen_url'];
-
-    if (imagenUrl == null || imagenUrl.toString().trim().isEmpty) {
+  Widget _construirImagenPrincipal(
+    dynamic imagenUrl,
+    double alto,
+  ) {
+    if (imagenUrl == null ||
+        imagenUrl.toString().trim().isEmpty) {
       return _imagenVacia(height: alto);
     }
 
@@ -93,7 +184,8 @@ class WebDetalleProducto extends StatelessWidget {
     dynamic imagenUrl, {
     required double alto,
   }) {
-    if (imagenUrl == null || imagenUrl.toString().trim().isEmpty) {
+    if (imagenUrl == null ||
+        imagenUrl.toString().trim().isEmpty) {
       return _imagenVacia(height: alto);
     }
 
@@ -119,6 +211,286 @@ class WebDetalleProducto extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildCarrusel(double alto) {
+    if (_imagenes.isEmpty) {
+      return _imagenVacia(height: alto);
+    }
+
+    return Column(
+      children: [
+        Listener(
+          onPointerDown: (_) => _pausarCarrusel(),
+          child: SizedBox(
+            height: alto,
+            child: Stack(
+              children: [
+                PageView.builder(
+                  controller: _pageController,
+                  itemCount: _imagenes.length,
+                  onPageChanged: (index) {
+                    setState(() {
+                      _indiceImagen = index;
+                    });
+                  },
+                  itemBuilder: (context, index) {
+                    final imagen = _imagenes[index];
+
+                    return _construirImagenPrincipal(
+                      imagen['url'],
+                      alto,
+                    );
+                  },
+                ),
+
+                if (_imagenes.length > 1) ...[
+                  Positioned(
+                    left: 8,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: _botonCarrusel(
+                        icono: Icons.chevron_left,
+                        onPressed: () {
+                          _pausarCarrusel();
+
+                          final anterior =
+                              (_indiceImagen - 1 + _imagenes.length) %
+                                  _imagenes.length;
+
+                          _pageController.animateToPage(
+                            anterior,
+                            duration:
+                                const Duration(milliseconds: 350),
+                            curve: Curves.easeInOut,
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 8,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: _botonCarrusel(
+                        icono: Icons.chevron_right,
+                        onPressed: () {
+                          _pausarCarrusel();
+
+                          final siguiente =
+                              (_indiceImagen + 1) % _imagenes.length;
+
+                          _pageController.animateToPage(
+                            siguiente,
+                            duration:
+                                const Duration(milliseconds: 350),
+                            curve: Curves.easeInOut,
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+
+        if (_imagenes.length > 1) ...[
+          const SizedBox(height: 15),
+
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(
+              _imagenes.length,
+              (index) {
+                final seleccionado = index == _indiceImagen;
+
+                return GestureDetector(
+                  onTap: () {
+                    _pausarCarrusel();
+
+                    _pageController.animateToPage(
+                      index,
+                      duration: const Duration(milliseconds: 350),
+                      curve: Curves.easeInOut,
+                    );
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    width: seleccionado ? 22 : 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: seleccionado ? dorado : dorado.withOpacity(0.3),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+
+        if (_coloresDisponibles.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          _buildSelectorColores(),
+        ],
+      ],
+    );
+  }
+
+  // Colores visuales para las variantes asignadas a cada fotografía.
+  static const Map<String, Color> _paletaColores = {
+    'blanco': Color(0xFFF5F5F2),
+    'negro': Color(0xFF171717),
+    'rojo': Color(0xFFC62828),
+    'azul': Color(0xFF2463A6),
+    'azul marino': Color(0xFF172B4D),
+    'celeste': Color(0xFF81C9E8),
+    'verde': Color(0xFF398653),
+    'verde oscuro': Color(0xFF24543A),
+    'rosa': Color(0xFFE7A4B5),
+    'rosado': Color(0xFFE7A4B5),
+    'gris': Color(0xFF929292),
+    'plateado': Color(0xFFC0C0C0),
+    'dorado': Color(0xFFC6A66A),
+    'amarillo': Color(0xFFF2D34F),
+    'naranja': Color(0xFFE58A35),
+    'marrón': Color(0xFF795548),
+    'marron': Color(0xFF795548),
+    'beige': Color(0xFFD8C5A5),
+    'violeta': Color(0xFF8055A5),
+    'bordó': Color(0xFF702638),
+    'bordo': Color(0xFF702638),
+  };
+
+  List<String> get _coloresDisponibles {
+    final colores = <String>[];
+
+    for (final imagen in _imagenes) {
+      final valor = imagen['color']?.toString().trim() ?? '';
+      if (valor.isNotEmpty &&
+          !colores.any((color) => color.toLowerCase() == valor.toLowerCase())) {
+        colores.add(valor);
+      }
+    }
+
+    return colores;
+  }
+
+  Color _obtenerColorMuestra(String nombre) {
+    return _paletaColores[nombre.trim().toLowerCase()] ??
+        const Color(0xFFB8AFA3);
+  }
+
+  Widget _buildSelectorColores() {
+    final colorActual = _imagenes[_indiceImagen]['color']?.toString();
+
+    return Column(
+      children: [
+        Text(
+          'ELEGÍ UN COLOR',
+          style: GoogleFonts.montserrat(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1.5,
+            color: gris,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 10,
+          runSpacing: 10,
+          children: _coloresDisponibles.map((nombre) {
+            final seleccionado = colorActual != null &&
+                colorActual.toLowerCase() == nombre.toLowerCase();
+
+            return Tooltip(
+              message: nombre,
+              child: GestureDetector(
+                onTap: () {
+                  _pausarCarrusel();
+
+                  final indice = _imagenes.indexWhere((imagen) {
+                    final color = imagen['color']?.toString() ?? '';
+                    return color.toLowerCase() == nombre.toLowerCase();
+                  });
+
+                  if (indice >= 0) {
+                    _pageController.animateToPage(
+                      indice,
+                      duration: const Duration(milliseconds: 350),
+                      curve: Curves.easeInOut,
+                    );
+                  }
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 27,
+                  height: 27,
+                  decoration: BoxDecoration(
+                    color: _obtenerColorMuestra(nombre),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: seleccionado ? dorado : Colors.black12,
+                      width: seleccionado ? 2.5 : 1,
+                    ),
+                    boxShadow: seleccionado
+                        ? [
+                            BoxShadow(
+                              color: dorado.withOpacity(0.25),
+                              blurRadius: 5,
+                              spreadRadius: 1,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: seleccionado
+                      ? Icon(
+                          Icons.check,
+                          size: 16,
+                          color: nombre.toLowerCase() == 'blanco' ||
+                                  nombre.toLowerCase() == 'amarillo' ||
+                                  nombre.toLowerCase() == 'beige'
+                              ? negro
+                              : Colors.white,
+                        )
+                      : null,
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _botonCarrusel({
+    required IconData icono,
+    required VoidCallback onPressed,
+  }) {
+    return Material(
+      color: Colors.white.withOpacity(0.9),
+      shape: const CircleBorder(),
+      elevation: 2,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onPressed,
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Icon(
+            icono,
+            color: negro,
+            size: 22,
+          ),
+        ),
+      ),
     );
   }
 
@@ -349,7 +721,7 @@ class WebDetalleProducto extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(15),
-        child: _construirImagenPrincipal(alto),
+        child: _buildCarrusel(alto),
       ),
     );
   }
@@ -601,7 +973,12 @@ class WebDetalleProducto extends StatelessWidget {
                               top: Radius.circular(14),
                             ),
                             child: _construirImagenRelacionado(
-                              prod['imagen_url'],
+                              (prod['imagenes'] is List &&
+                                      (prod['imagenes'] as List).isNotEmpty)
+                                  ? (prod['imagenes'][0] is Map
+                                      ? prod['imagenes'][0]['url']
+                                      : prod['imagen_url'])
+                                  : prod['imagen_url'],
                               alto: altoImagen,
                             ),
                           ),
@@ -716,7 +1093,7 @@ class WebDetalleProducto extends StatelessWidget {
     );
   }
 
-  // FOOTER CON EL MISMO LOGO DE LA PORTADA
+  // FOOTER
   Widget _buildFooter(double ancho) {
     return Container(
       width: double.infinity,

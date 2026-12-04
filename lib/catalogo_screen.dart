@@ -20,6 +20,26 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
 
   final int _itemsPorPagina = 12;
 
+  // OBTENER LA PRIMERA IMAGEN DEL PRODUCTO
+  // Compatible con el nuevo formato "imagenes" y el antiguo "imagen_url".
+  String _obtenerImagenProducto(Map<String, dynamic> producto) {
+    final imagenes = producto['imagenes'];
+
+    if (imagenes is List && imagenes.isNotEmpty) {
+      for (final imagen in imagenes) {
+        if (imagen is Map) {
+          final url = imagen['url']?.toString().trim() ?? '';
+
+          if (url.isNotEmpty) {
+            return url;
+          }
+        }
+      }
+    }
+
+    return producto['imagen_url']?.toString().trim() ?? '';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -165,8 +185,7 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
                           .orderBy('orden')
                           .snapshots(),
                       builder: (context, snapshot) {
-                        if (!snapshot.hasData ||
-                            snapshot.hasError) {
+                        if (!snapshot.hasData || snapshot.hasError) {
                           return const SizedBox();
                         }
 
@@ -307,6 +326,12 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
                 // PAGINACIÓN
                 final totalPaginas =
                     (todos.length / _itemsPorPagina).ceil();
+
+                // Evitar quedar en una página inexistente
+                if (totalPaginas > 0 &&
+                    _paginaActual >= totalPaginas) {
+                  _paginaActual = totalPaginas - 1;
+                }
 
                 final inicio =
                     _paginaActual * _itemsPorPagina;
@@ -529,8 +554,7 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
   Widget _buildImagenProducto(
     Map<String, dynamic> producto,
   ) {
-    final imagenUrl =
-        producto['imagen_url']?.toString().trim() ?? '';
+    final imagenUrl = _obtenerImagenProducto(producto);
 
     if (imagenUrl.isEmpty) {
       return _buildImagenVacia();

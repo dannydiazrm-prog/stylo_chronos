@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:go_router/go_router.dart'; // <-- IMPORT DE GO_ROUTER
 import 'firebase_options.dart';
 import 'login_screen.dart';
 import 'dashboard_screen.dart';
 import 'web_portada.dart';
+import 'catalogo_screen.dart'; // <-- IMPORT NECESARIO PARA LAS RUTAS
+import 'web_detalle_producto.dart'; // <-- IMPORT NECESARIO PARA LAS RUTAS
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,9 +26,55 @@ class StyloChronosApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    // Configuración de las rutas para la WEB y la APP
+    final GoRouter _router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) {
+            // Si es Web, muestra la portada
+            if (kIsWeb) {
+              return const WebPortada();
+            } 
+            // Si es Android, mantiene la lógica de Login/Dashboard
+            else {
+              return StreamBuilder<User?>(
+                stream: FirebaseAuth.instance.authStateChanges(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Scaffold(
+                      body: Center(child: CircularProgressIndicator(color: Color(0xFFC6A66A))),
+                    );
+                  }
+                  if (snapshot.hasData) {
+                    return const DashboardScreen();
+                  }
+                  return const LoginScreen();
+                },
+              );
+            }
+          },
+        ),
+        // Rutas que solo usa la Web
+        GoRoute(
+          path: '/catalogo',
+          builder: (context, state) => const CatalogoScreen(),
+        ),
+        GoRoute(
+          path: '/producto',
+          builder: (context, state) {
+            final producto = state.extra as Map<String, dynamic>;
+            return WebDetalleProducto(producto: producto);
+          },
+        ),
+      ],
+    );
+
+    return MaterialApp.router( // <-- CAMBIAMOS A MaterialApp.router
       title: 'Stylo Chronos',
       debugShowCheckedModeBanner: false,
+      routerConfig: _router, // <-- AQUÍ LE PASAMOS LAS RUTAS
       theme: ThemeData(
         useMaterial3: false, 
         primaryColor: const Color(0xFF010101),
@@ -54,31 +103,6 @@ class StyloChronosApp extends StatelessWidget {
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFC6A66A), width: 1.5)),
         ),
       ),
-      // --- LA MAGIA PARA EL BOTÓN ATRÁS DEL NAVEGADOR ---
-      initialRoute: '/',
-      onGenerateRoute: (settings) {
-        if (settings.name == '/') {
-          return MaterialPageRoute(
-            builder: (context) => kIsWeb 
-                ? const WebPortada() 
-                : StreamBuilder<User?>(
-                    stream: FirebaseAuth.instance.authStateChanges(),
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return const Scaffold(
-                          body: Center(child: CircularProgressIndicator(color: Color(0xFFC6A66A))),
-                        );
-                      }
-                      if (snapshot.hasData) {
-                        return const DashboardScreen();
-                      }
-                      return const LoginScreen();
-                    },
-                  ),
-          );
-        }
-        return null;
-      },
     );
   }
 }

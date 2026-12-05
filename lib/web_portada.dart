@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:go_router/go_router.dart'; 
 import 'catalogo_screen.dart';
 import 'web_detalle_producto.dart';
 import 'utils.dart';
@@ -206,15 +207,7 @@ class WebPortada extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: ElevatedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          const CatalogoScreen(),
-                    ),
-                  );
-                },
+                onPressed: () => context.push('/catalogo'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF010101),
                   foregroundColor: const Color(0xFFC6A66A),

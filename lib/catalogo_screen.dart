@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'web_detalle_producto.dart';
+import 'package:go_router/go_router.dart'; // <-- AGREGA ESTA LÍNEA
 import 'utils.dart';
 
 class CatalogoScreen extends StatefulWidget {
@@ -393,17 +393,7 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
                               final prod = productosPagina[index];
 
                               return GestureDetector(
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          WebDetalleProducto(
-                                        producto: prod,
-                                      ),
-                                    ),
-                                  );
-                                },
+  onTap: () => context.push('/producto', extra: prod),
                                 child: Container(
                                   decoration: BoxDecoration(
                                     color: Colors.white,

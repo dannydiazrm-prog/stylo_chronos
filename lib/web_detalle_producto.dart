@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'utils.dart';
 import 'catalogo_screen.dart';
+import 'package:go_router/go_router.dart';
 
 class WebDetalleProducto extends StatefulWidget {
   final Map<String, dynamic> producto;
@@ -924,15 +925,7 @@ Widget _buildSelectorColores() {
                 prod['id'] = doc.id;
 
                 return GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-  context,
-  MaterialPageRoute(
-    builder: (context) =>
-        WebDetalleProducto(producto: prod),
-  ),
-);
-                  },
+                  onTap: () => context.push('/producto', extra: prod),
                   child: Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -1040,14 +1033,7 @@ Widget _buildSelectorColores() {
         const SizedBox(height: 22),
         Center(
           child: ElevatedButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const CatalogoScreen(),
-                ),
-              );
-            },
+            onPressed: () => context.push('/catalogo'),
             style: ElevatedButton.styleFrom(
               backgroundColor: negro,
               foregroundColor: dorado,

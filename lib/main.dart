@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart'; // <-- NUEVO IMPORT
+import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
 import 'login_screen.dart';
-import 'dashboard_screen.dart'; // <-- NUEVO IMPORT
+import 'dashboard_screen.dart';
 import 'web_portada.dart';
 
 void main() async {
@@ -54,26 +54,31 @@ class StyloChronosApp extends StatelessWidget {
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFC6A66A), width: 1.5)),
         ),
       ),
-      // --- LA MAGIA DE LA SESIÓN PERSISTENTE ---
-      home: kIsWeb 
-          ? const WebPortada() 
-          : StreamBuilder<User?>(
-              stream: FirebaseAuth.instance.authStateChanges(),
-              builder: (context, snapshot) {
-                // Mientras Firebase revisa si hay sesión, mostramos un circulito
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Scaffold(
-                    body: Center(child: CircularProgressIndicator(color: Color(0xFFC6A66A))),
-                  );
-                }
-                // Si ya hay un usuario logueado, va directo al Dashboard
-                if (snapshot.hasData) {
-                  return const DashboardScreen();
-                }
-                // Si no hay usuario, muestra el Login
-                return const LoginScreen();
-              },
-            ),
+      // --- LA MAGIA PARA EL BOTÓN ATRÁS DEL NAVEGADOR ---
+      initialRoute: '/',
+      onGenerateRoute: (settings) {
+        if (settings.name == '/') {
+          return MaterialPageRoute(
+            builder: (context) => kIsWeb 
+                ? const WebPortada() 
+                : StreamBuilder<User?>(
+                    stream: FirebaseAuth.instance.authStateChanges(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Scaffold(
+                          body: Center(child: CircularProgressIndicator(color: Color(0xFFC6A66A))),
+                        );
+                      }
+                      if (snapshot.hasData) {
+                        return const DashboardScreen();
+                      }
+                      return const LoginScreen();
+                    },
+                  ),
+          );
+        }
+        return null;
+      },
     );
   }
 }

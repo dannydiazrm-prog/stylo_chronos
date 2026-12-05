@@ -1,0 +1,144 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Stylo Chronos & Import - Catálogo exclusivo de relojes y accesorios.">
+
+  <title>Stylo Chronos & Import</title>
+
+  <!-- ICONO DE LA PESTAÑA -->
+  <link rel="icon" type="image/png" href="logo_cuadrado.png">
+  <link rel="manifest" href="manifest.json">
+
+  <meta name="theme-color" content="#010101">
+
+  <style>
+    body {
+      background: #010101;
+      margin: 0;
+    }
+
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #010101;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    #loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loading-logo {
+      width: 180px;
+      height: 180px;
+      object-fit: contain;
+      animation: logo-appear 1.2s ease;
+    }
+
+    .loading-subtitle {
+      color: #FFFFFF;
+      font-family: Arial, sans-serif;
+      font-size: 10px;
+      letter-spacing: 3px;
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    .loading-line {
+      width: 150px;
+      height: 2px;
+      background: #292929;
+      margin-top: 45px;
+      overflow: hidden;
+      border-radius: 10px;
+    }
+
+    .loading-line::after {
+      content: "";
+      display: block;
+      width: 40%;
+      height: 100%;
+      background: #C6A66A;
+      animation: loading-progress 1.4s ease-in-out infinite;
+    }
+
+    .loading-message {
+      color: #C6A66A;
+      font-family: Arial, sans-serif;
+      font-size: 9px;
+      letter-spacing: 2px;
+      margin-top: 17px;
+    }
+
+    @keyframes loading-progress {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(350%); }
+    }
+
+    @keyframes logo-appear {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="loading-screen">
+
+    <!-- LOGO CENTRAL DEL SPLASH -->
+    <img
+      class="loading-logo"
+      src="logo.png"
+      alt="Stylo Chronos & Import"
+    >
+
+    <div class="loading-subtitle">
+      ESTILO · CALIDAD · DISTINCIÓN
+    </div>
+
+    <div class="loading-line"></div>
+
+    <div class="loading-message">
+      PREPARANDO TU EXPERIENCIA...
+    </div>
+
+  </div>
+
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      const screen = document.getElementById('loading-screen');
+
+      if (screen) {
+        screen.classList.add('hidden');
+
+        setTimeout(function () {
+          screen.remove();
+        }, 700);
+      }
+    });
+  </script>
+
+  <script src="flutter_bootstrap.js" async></script>
+
+</body>
+</html>

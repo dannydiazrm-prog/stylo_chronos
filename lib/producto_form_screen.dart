@@ -81,10 +81,14 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
 
       final p = producto['precio'] ?? 0;
 
-      _precio.text = p.toString().replaceAllMapped(
-        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-        (Match m) => '${m[1]}.',
-      );
+final precioEntero = (p is num)
+    ? p.toInt().toString()
+    : (double.tryParse(p.toString()) ?? 0).toInt().toString();
+
+_precio.text = precioEntero.replaceAllMapped(
+  RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+  (Match m) => '${m[1]}.',
+);
 
       _catId = producto['categoria_id'];
       _enDashboard = producto['en_dashboard'] ?? true;
@@ -325,8 +329,8 @@ class _ProductoFormScreenState extends State<ProductoFormScreen> {
       return;
     }
 
-    final precioLimpio = _precio.text.replaceAll('.', '');
-    final pDouble = double.tryParse(precioLimpio);
+    final precioLimpio = _precio.text.replaceAll(RegExp(r'[^0-9]'), '');
+final pDouble = double.tryParse(precioLimpio);
 
     if (pDouble == null) {
       _mostrarMensaje(

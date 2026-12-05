@@ -925,13 +925,13 @@ Widget _buildSelectorColores() {
 
                 return GestureDetector(
                   onTap: () {
-                    Navigator.pushReplacement(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            WebDetalleProducto(producto: prod),
-                      ),
-                    );
+                    Navigator.push(
+  context,
+  MaterialPageRoute(
+    builder: (context) =>
+        WebDetalleProducto(producto: prod),
+  ),
+);
                   },
                   child: Container(
                     decoration: BoxDecoration(
